@@ -1,0 +1,161 @@
+.experience-chamber {
+  visibility: hidden;
+  pointer-events: none;
+  color: #f2d6ae;
+}
+
+[data-phase="experience"] .experience-chamber { visibility: visible; }
+[data-interior="ready"] .experience-backdrop { display: none; }
+
+.experience-inscription {
+  position: absolute;
+  inset: 0;
+  width: var(--inscription-width, min(970px, calc(100% - 2 * var(--edge))));
+  height: var(--inscription-height, min(530px, 76svh));
+  margin: auto;
+  padding: 4px 8px 8px;
+  display: grid;
+  align-content: center;
+  container: inscription / size;
+  color: #f1d3a8;
+  text-shadow: 0 -1px .4px #2a1208, 0 1px .25px #b17a48, 0 2px 3px #211008;
+}
+
+[data-phase="experience"][data-interior="ready"] .experience-inscription {
+  visibility: var(--wall-visibility, hidden);
+  transform: var(--wall-projection, none);
+  transform-origin: 0 0;
+  pointer-events: auto;
+}
+
+[data-phase="experience"][data-interior="fallback"] .experience-inscription {
+  pointer-events: auto;
+  padding: 14px clamp(10px, 2.2vw, 32px);
+  background: #2a160fe8;
+  border: 1px solid #ad7543;
+}
+
+.experience-title {
+  width: min(100%, clamp(230px, 27vw, 410px));
+  aspect-ratio: 1350 / 159;
+  margin: 0 0 10px;
+  background: linear-gradient(175deg, #f6daa6, #d0a173 53%, #f3ca91);
+  mask: url("/scene/experience-khalid-wordmark.png") left center / contain no-repeat;
+}
+
+.experience-timeline,
+.experience-achievements {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.experience-timeline {
+  position: relative;
+  padding-inline-start: 16px;
+  border-inline-start: 1px solid #d69d605c;
+}
+
+.experience-record { position: relative; padding-block: clamp(12px, 4cqh, 21px); }
+.experience-record + .experience-record { border-block-start: 1px solid #dca36367; }
+
+.experience-record::before {
+  content: "";
+  position: absolute;
+  inset: calc(clamp(12px, 4cqh, 21px) + 8px) auto auto -20px;
+  width: 7px;
+  height: 7px;
+  background: #f0c289;
+  box-shadow: 1px 0 #753b20;
+  rotate: 45deg;
+}
+
+.experience-record article {
+  display: grid;
+  grid-template-columns: minmax(0, .72fr) minmax(0, 1fr);
+  column-gap: clamp(12px, 2.2vw, 34px);
+}
+
+.experience-role h3 {
+  margin: 0;
+  color: #ffdeaa;
+  font: 400 clamp(19px, 1.85vw, 28px) / 1.08 var(--display);
+}
+
+.experience-job {
+  margin: 5px 0 6px;
+  color: #f4c68e;
+  font: 400 clamp(15px, 1.35vw, 19px) / 1.16 var(--display);
+}
+
+.experience-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  margin: 0;
+  color: #eac59b;
+  font: 600 clamp(10px, .9vw, 13px) / 1.2 var(--body);
+}
+.experience-meta span + span::before { content: "·"; margin-right: 9px; }
+
+.experience-achievements {
+  display: grid;
+  gap: 5px;
+  color: #f6dfbc;
+  font: 400 clamp(14px, 1.23vw, 19px) / 1.21 var(--display);
+}
+.experience-achievements li { display: grid; grid-template-columns: 6px 1fr; gap: 6px; }
+.experience-achievements li::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  margin-top: .49em;
+  background: #d29a64;
+  rotate: 45deg;
+}
+
+@container inscription (max-width: 530px) {
+  .experience-title { width: min(100%, 252px); margin-bottom: 8px; }
+  .experience-timeline { padding-inline-start: 10px; }
+  .experience-record { padding-block: 10px; }
+  .experience-record::before { inset-block-start: 16px; inset-inline-start: -14px; width: 6px; height: 6px; }
+  .experience-record article { grid-template-columns: minmax(0, 1fr); row-gap: 7px; }
+  .experience-achievements { gap: 4px; font-size: 14px; line-height: 1.2; }
+}
+
+@container inscription (max-height: 310px) or ((max-width: 415px) and (max-height: 390px)) {
+  .experience-title { width: min(100%, 225px); margin-bottom: 5px; }
+  .experience-record { padding-block: 7px; }
+  .experience-record::before { inset-block-start: 12px; }
+  .experience-record article { row-gap: 4px; }
+  .experience-role h3 { font-size: 16px; }
+  .experience-job { margin-block: 3px; font-size: 13px; }
+  .experience-meta { font-size: 10px; gap: 2px 6px; }
+  .experience-meta span + span::before { margin-right: 6px; }
+  .experience-achievements { gap: 3px; font-size: 13px; line-height: 1.15; }
+}
+
+@container inscription (max-width: 280px) and (max-height: 350px) {
+  .experience-title { width: min(100%, 204px); }
+  .experience-record { padding-block: 6px; }
+  .experience-role h3 { font-size: 15px; }
+  .experience-achievements li { gap: 3px; }
+}
+
+@container inscription (max-height: 238px) and (min-width: 330px) {
+  .experience-title { width: min(100%, 194px); }
+  .experience-timeline {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid #d69d605c;
+  }
+  .experience-record { padding-block: 5px; }
+  .experience-record article { grid-template-columns: minmax(0, 1fr); }
+  .experience-role h3 { font-size: 15px; }
+  .experience-achievements { font-size: 12px; }
+  .experience-record + .experience-record { border-block-start: 0; border-inline-start: 1px solid #d69d605c; padding-inline-start: 12px; }
+  .experience-record::before { display: none; }
+}

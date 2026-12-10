@@ -66,7 +66,7 @@ export function ProjectExhibit({ active, details, index, panelRef }: {
         </ol>
         {index < projects.length - 1 ? (
           <a href={`#${projectStopId(index + 1)}`} aria-label="Next project"><span aria-hidden="true">→</span></a>
-        ) : <span className="tech-index-end" aria-hidden="true">→</span>}
+        ) : <a href="#experience" aria-label="Continue to Experience"><span aria-hidden="true">→</span></a>}
       </nav>
     </section>
   );

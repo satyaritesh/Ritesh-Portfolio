@@ -6,13 +6,14 @@ import type { buildPyramidInterior } from "./pyramid-interior-renderer";
 
 type InteriorRenderer = NonNullable<Awaited<ReturnType<typeof buildPyramidInterior>>>;
 
-export function PyramidInterior({ enabled, animate, progress, onReady, aboutLayout, projectLayout }: {
+export function PyramidInterior({ enabled, animate, progress, onReady, aboutLayout, projectLayout, experienceLayout }: {
   enabled: boolean;
   animate: boolean;
   progress: MotionValue<number>;
   onReady: (ready: boolean) => void;
   aboutLayout: RefObject<HTMLDivElement | null>;
   projectLayout: RefObject<HTMLDivElement | null>;
+  experienceLayout: RefObject<HTMLDivElement | null>;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const animation = useRef(animate);
@@ -27,7 +28,8 @@ export function PyramidInterior({ enabled, animate, progress, onReady, aboutLayo
     const target = canvas.current;
     const carving = aboutLayout.current;
     const project = projectLayout.current;
-    if (!enabled || !target || !carving || !project) return;
+    const experience = experienceLayout.current;
+    if (!enabled || !target || !carving || !project || !experience) return;
 
     let active = true;
     let contextLost = false;
@@ -69,11 +71,11 @@ export function PyramidInterior({ enabled, animate, progress, onReady, aboutLayo
     target.addEventListener("webglcontextlost", loseContext);
     target.addEventListener("webglcontextrestored", restoreContext);
 
-    async function prepare(element: HTMLCanvasElement, wall: HTMLElement, panel: HTMLElement) {
+    async function prepare(element: HTMLCanvasElement, wall: HTMLElement, panel: HTMLElement, relief: HTMLElement) {
       try {
         const { buildPyramidInterior } = await import("./pyramid-interior-renderer");
         if (!active) return;
-        const result = await buildPyramidInterior(element, wall, panel);
+        const result = await buildPyramidInterior(element, wall, panel, relief);
         if (!active) {
           result?.dispose();
           return;
@@ -88,7 +90,7 @@ export function PyramidInterior({ enabled, animate, progress, onReady, aboutLayo
         if (active) onReady(false);
       }
     }
-    void prepare(target, carving, project);
+    void prepare(target, carving, project, experience);
 
     return () => {
       active = false;
@@ -104,9 +106,13 @@ export function PyramidInterior({ enabled, animate, progress, onReady, aboutLayo
       carving.style.removeProperty("--wall-visibility");
       project.style.removeProperty("--wall-projection");
       project.style.removeProperty("--wall-visibility");
+      experience.style.removeProperty("--wall-projection");
+      experience.style.removeProperty("--wall-visibility");
+      experience.style.removeProperty("--inscription-width");
+      experience.style.removeProperty("--inscription-height");
       onReady(false);
     };
-  }, [aboutLayout, enabled, onReady, progress, projectLayout]);
+  }, [aboutLayout, enabled, experienceLayout, onReady, progress, projectLayout]);
 
   return <canvas ref={canvas} className="pyramid-interior absolute inset-0 size-full" aria-hidden="true" />;
 }

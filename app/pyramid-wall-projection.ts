@@ -4,7 +4,7 @@ export function mountWallProjection(
   element: HTMLElement,
   wallX: number,
   centerZ: number,
-  opening?: { width: number; height: number; centerY: number },
+  opening?: { width: number; height: number; centerY: number; rightAlongZ?: 1 | -1 },
 ) {
   const viewProjection = new Matrix4();
   const origin = new Vector4();
@@ -18,6 +18,7 @@ export function mountWallProjection(
   let panelHeight = 0;
   let horizontalScale = 0;
   let verticalScale = 0;
+  const rightAlongZ = opening?.rightAlongZ ?? -1;
 
   function measure(viewWidth: number, viewHeight: number, focusDistance: number, fieldOfView: number) {
     width = viewWidth;
@@ -37,10 +38,10 @@ export function mountWallProjection(
     origin.set(
       wallX,
       opening ? opening.centerY + opening.height / 2 : 1.585 + (height / 2 - top) * verticalScale,
-      wallZ + panelWidth * horizontalScale / 2,
+      wallZ - rightAlongZ * panelWidth * horizontalScale / 2,
       1,
     ).applyMatrix4(viewProjection);
-    right.set(0, 0, -horizontalScale, 0).applyMatrix4(viewProjection);
+    right.set(0, 0, rightAlongZ * horizontalScale, 0).applyMatrix4(viewProjection);
     down.set(0, -verticalScale, 0, 0).applyMatrix4(viewProjection);
 
     // Ignore the projection when all four corners lie outside the same side of the view.
