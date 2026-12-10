@@ -1,0 +1,279 @@
+"use client";
+
+import { useMotionValue, useMotionValueEvent, useScroll } from "framer-motion";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Ref } from "react";
+import { AboutChamber } from "./about-chamber";
+import { CamelLoader } from "./camel-loader";
+import { NightSky } from "./night-sky";
+import { PyramidInterior } from "./pyramid-interior";
+
+const widePhoto = "/scene/golden-dunes-wide-1672.webp";
+const wideSizes = "(min-aspect-ratio: 171/100) 100vw, 171svh";
+const wideSet = `/scene/golden-dunes-wide-1024.webp 1024w, ${widePhoto} 1672w`;
+const portraitMedia = "(max-width: 700px) and (orientation: portrait)";
+const portraitSet = "/scene/golden-dunes-portrait-620.webp 620w, /scene/golden-dunes-portrait-941.webp 941w";
+const fullName = "Satya Ritesh Bommisetty";
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+
+function watchMotionPreference(onChange: () => void) {
+  const preference = window.matchMedia(reducedMotionQuery);
+  preference.addEventListener("change", onChange);
+  return () => preference.removeEventListener("change", onChange);
+}
+
+const motionIsReduced = () => window.matchMedia(reducedMotionQuery).matches;
+const initialMotionPreference = () => false;
+const clampProgress = (value: number) => Math.max(0, Math.min(1, value));
+
+type JourneyPhase = "exterior" | "approach" | "crossing" | "wall" | "entrance" | "walk" | "turn" | "about"
+  | "turn-forward" | "second-entrance" | "inner-passage";
+
+function Mark() {
+  return <span className="pyramid-mark" aria-hidden="true"><i /><i /><i /></span>;
+}
+
+function Arrow({ up = false }: { up?: boolean }) {
+  return <span className={up ? "arrow arrow-up" : "arrow"} aria-hidden="true" />;
+}
+
+const delay = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
+function DesertPhoto({ imageRef }: { imageRef?: Ref<HTMLImageElement> }) {
+  return (
+    <picture>
+      <source media={portraitMedia} sizes="max(100vw, 62svh)" srcSet={portraitSet} />
+      <img ref={imageRef} src={widePhoto} srcSet={wideSet} sizes={wideSizes} alt=""
+        fetchPriority={imageRef ? "high" : undefined} className="pyramid-photo absolute inset-0 block size-full" />
+    </picture>
+  );
+}
+
+function DesertWind() {
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  return (
+    <div className="wind-loop absolute" data-scroll-layer aria-hidden="true">
+      {videoFailed ? (
+        <img src="/scene/golden-wind-slow.gif" alt="" className="size-full" />
+      ) : (
+        <video className="size-full" src="/scene/golden-wind-slow.mp4"
+          autoPlay loop muted playsInline disablePictureInPicture onError={() => setVideoFailed(true)}
+          onCanPlay={({ currentTarget }) => {
+            if (currentTarget.paused) void currentTarget.play().catch(() => setVideoFailed(true));
+          }} />
+      )}
+    </div>
+  );
+}
+
+export function PyramidHero() {
+  const journey = useRef<HTMLElement>(null);
+  const entranceAnchor = useRef<HTMLDivElement>(null);
+  const aboutAnchor = useRef<HTMLDivElement>(null);
+  const aboutLayout = useRef<HTMLDivElement>(null);
+  const exterior = useRef<HTMLImageElement>(null);
+  const wallDetail = useRef<HTMLImageElement>(null);
+  const passage = useRef<HTMLImageElement>(null);
+  const chapterStops = useRef({ entrance: .37, about: .71 });
+  const fallbackAnimations = useRef<{ animation: Animation; interior: boolean }[]>([]);
+  const phaseRef = useRef<JourneyPhase>("exterior");
+  const [loading, setLoading] = useState(true);
+  const [night, setNight] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [phase, setPhase] = useState<JourneyPhase>("exterior");
+  const [interiorReady, setInteriorReady] = useState(false);
+  const interiorProgress = useMotionValue(0);
+  const reduceMotion = useSyncExternalStore(watchMotionPreference, motionIsReduced, initialMotionPreference);
+  const still = paused || reduceMotion;
+  const inside = phase !== "exterior" && phase !== "approach" && phase !== "crossing" && phase !== "wall";
+  const leaving = phase === "crossing" || phase === "wall" || inside;
+  const { scrollYProgress } = useScroll({ target: journey, offset: ["start start", "end end"] });
+
+  const syncJourney = useCallback((progress: number) => {
+    const { entrance, about } = chapterStops.current;
+    const descent = clampProgress(progress / entrance);
+    const interior = clampProgress((progress - entrance) / (about - entrance));
+    const onward = clampProgress((progress - about) / (1 - about));
+    if (!still) interiorProgress.set(interior + onward);
+    for (const layer of fallbackAnimations.current) {
+      layer.animation.currentTime = (layer.interior ? interior : descent) * 1000;
+    }
+
+    let next: JourneyPhase = "exterior";
+    if (onward >= .98) next = "inner-passage";
+    else if (onward >= .53) next = "second-entrance";
+    else if (!still && onward >= .19) next = "turn-forward";
+    else if (interior >= (still ? .5 : .90)) next = "about";
+    else if (!still && interior >= 0.56) next = "turn";
+    else if (!still && interior >= 0.17) next = "walk";
+    else if (descent >= (still ? 0.57 : 0.95)) next = "entrance";
+    else if (!still && descent >= 0.74) next = "wall";
+    else if (!still && descent >= 0.32) next = "crossing";
+    else if (!still && descent >= 0.12) next = "approach";
+    if (phaseRef.current === next) return;
+    phaseRef.current = next;
+    setPhase(next);
+  }, [interiorProgress, still]);
+
+  useMotionValueEvent(scrollYProgress, "change", syncJourney);
+
+  useEffect(() => {
+    const surface = journey.current;
+    if (!surface) return;
+
+    const measureChapters = () => {
+      const entrance = entranceAnchor.current?.offsetTop ?? 0;
+      const about = aboutAnchor.current?.offsetTop ?? 0;
+      const end = surface.offsetHeight - document.documentElement.clientHeight;
+      if (entrance > 0 && about > entrance && end > about) chapterStops.current = { entrance: entrance / end, about: about / end };
+      syncJourney(scrollYProgress.get());
+    };
+    const observer = new ResizeObserver(measureChapters);
+    observer.observe(surface);
+    window.addEventListener("resize", measureChapters);
+    measureChapters();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measureChapters);
+    };
+  }, [scrollYProgress, syncJourney]);
+
+  useEffect(() => {
+    const surface = journey.current;
+    if (still || !surface || getComputedStyle(surface).getPropertyValue("--native-parallax").trim() === "1") return;
+
+    const layers = surface.querySelectorAll("[data-scroll-layer]");
+    fallbackAnimations.current = Array.from(layers).flatMap((layer) => (layer.getAnimations?.() ?? [])
+      .filter((animation) => "animationName" in animation && String(animation.animationName).startsWith("journey-"))
+      .map((animation) => ({ animation, interior: layer.getAttribute("data-scroll-layer") === "interior" })));
+    syncJourney(scrollYProgress.get());
+    return () => { fallbackAnimations.current = []; };
+  }, [interiorReady, phase, scrollYProgress, still, syncJourney]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function reveal() {
+      const assets = Promise.allSettled([
+        exterior.current?.decode(),
+        wallDetail.current?.decode(),
+        passage.current?.decode(),
+        document.fonts.ready,
+      ]);
+
+      await Promise.all([
+        delay(motionIsReduced() ? 0 : 1500),
+        Promise.race([assets, delay(5500)]),
+      ]);
+      if (active) setLoading(false);
+    }
+
+    void reveal();
+    return () => { active = false; };
+  }, []);
+
+  return (
+    <main ref={journey} id="exterior" className="journey" data-night={night} data-inside={inside} data-still={still}
+      data-phase={phase} data-interior={interiorReady && !still ? "ready" : "fallback"}>
+      <div className="stage isolate" inert={loading}>
+        <div className="scene absolute inset-0" data-scroll-layer>
+          <div className="exterior-camera absolute inset-0" data-scroll-layer>
+            <div className="photo-plane">
+              <DesertPhoto imageRef={exterior} />
+              <picture className="wall-detail" data-scroll-layer aria-hidden="true">
+                <source media={portraitMedia} srcSet="/scene/pyramid-wall-detail-portrait.webp" />
+                <img ref={wallDetail} src="/scene/pyramid-wall-detail-wide.webp" alt="" fetchPriority="low" />
+              </picture>
+            </div>
+            <div className="desert-travelers" aria-hidden="true">
+              <img src="/scene/camel-and-guide.webp" alt="" />
+            </div>
+            <div className="sky-shade absolute inset-0" />
+            {night && !inside && <NightSky still={still} />}
+            <h1 className="hero-name section-heading" aria-label={fullName} data-scroll-layer>
+              <span className="name-given">Satya</span>
+              <span className="name-focus">Ritesh</span>
+              <span className="name-family">Bommisetty</span>
+            </h1>
+            <div className="photo-plane foreground">
+              <DesertPhoto />
+              <div className="sky-shade absolute inset-0" />
+            </div>
+          </div>
+          <div className="exterior-vignette absolute inset-0" />
+          {!still && phase === "exterior" && <DesertWind />}
+        </div>
+
+        <div className="passage absolute inset-0" aria-hidden="true" data-scroll-layer>
+          <div className="passage-camera absolute inset-0" data-scroll-layer="interior">
+            <img ref={passage} className="passage-photo absolute inset-0 size-full object-cover" alt=""
+              src="/scene/pyramid-passage.webp" data-scroll-layer />
+          </div>
+          <PyramidInterior enabled={!reduceMotion} progress={interiorProgress} onReady={setInteriorReady} aboutLayout={aboutLayout} />
+          <div className="passage-exit absolute inset-0">
+            <img src="/scene/second-passage.webp" alt="" className="size-full object-cover" fetchPriority="low" />
+          </div>
+          <div className="passage-vignette absolute inset-0" />
+        </div>
+        <AboutChamber active={phase === "about"} layoutRef={aboutLayout} />
+
+        {!still && (
+          <div className="storm absolute inset-0" aria-hidden="true" data-scroll-layer>
+            <div className="storm-clouds absolute" data-scroll-layer>
+              <div className="storm-texture absolute inset-0" />
+            </div>
+            <div className="storm-grains absolute" />
+            <div className="storm-grains storm-grains-near absolute" />
+          </div>
+        )}
+
+        <div className="scene-frame pointer-events-none absolute" aria-hidden="true"><i /><i /><i /><i /></div>
+
+        <header className="masthead flex items-center justify-between">
+          <a href="#exterior" className="wordmark inline-flex items-center" aria-label={`${fullName}, back to exterior`}>
+            <Mark /> <span>SRB<span className="wordmark-period">.</span></span>
+          </a>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button className="scene-control motion-control" type="button" onClick={() => setPaused(!paused)}
+              hidden={reduceMotion} aria-label={paused ? "Resume motion" : "Pause motion"} title={paused ? "Resume motion" : "Pause motion"}>
+              <span className={paused ? "play-icon" : "pause-icon"} aria-hidden="true" />
+            </button>
+            <button className="scene-control night-control" type="button" onClick={() => setNight(!night)} aria-label="Night mode" aria-pressed={night}>
+              <span className={night ? "sun-icon" : "moon-icon"} aria-hidden="true" />
+              <span>{night ? "Night on" : "Night"}</span>
+            </button>
+          </div>
+        </header>
+
+        <div className="exterior-actions absolute inset-x-0 bottom-0" inert={leaving} data-scroll-layer>
+          <div className="hero-action">
+            <a className="journey-link micro-label" href="#entrance">
+              Enter the pyramid <span className="journey-arrow"><Arrow /></span>
+            </a>
+            <p className="action-hint">Scroll to descend</p>
+          </div>
+          <div className="scene-location micro-label"><span /> Giza, Egypt</div>
+        </div>
+
+        <div className="entrance-prompt absolute inset-x-0 bottom-0" data-scroll-layer="interior">
+          <section className="entrance-actions" inert={phase !== "entrance"} aria-labelledby="entrance-title" data-scroll-layer>
+            <h2 id="entrance-title" className="section-heading">Inside the pyramid</h2>
+            <a className="journey-link micro-label" href="#about">
+              Continue inside <span className="journey-arrow"><Arrow /></span>
+            </a>
+            <a className="entrance-return" href="#exterior">Back to the surface</a>
+          </section>
+        </div>
+
+        <div className="scene-meter micro-label" aria-hidden="true">
+          <span>{phase === "about" ? "About" : phase === "entrance" ? "Entrance" : phase === "second-entrance" ? "Second entrance" : inside ? "Passage" : "Exterior"}</span>
+          <span className="meter-track"><i data-scroll-layer /></span>
+        </div>
+      </div>
+      <div ref={entranceAnchor} id="entrance" className="entrance-anchor" aria-hidden="true" />
+      <div ref={aboutAnchor} id="about" className="about-anchor" aria-hidden="true" />
+      <div id="second-entrance" className="second-entrance-anchor" aria-hidden="true" />
+      <CamelLoader loading={loading} still={still} />
+    </main>
+  );
+}

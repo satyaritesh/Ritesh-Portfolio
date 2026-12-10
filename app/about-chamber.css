@@ -1,0 +1,269 @@
+.about-chamber {
+  --scroll-animation: journey-about-chamber;
+  opacity: 0;
+  overflow: hidden;
+  background: #1b110b;
+}
+
+.about-wall {
+  --scroll-animation: journey-look-left;
+  transform-origin: 23% 53%;
+}
+
+.about-wall img { object-position: 52% 50%; }
+
+.journey[data-interior="ready"] .about-chamber {
+  animation: none;
+  opacity: 1;
+  background: transparent;
+  pointer-events: none;
+}
+[data-interior="ready"] :is(.about-wall, .about-wall-shade) { display: none; }
+.journey[data-interior="ready"] .about-layout {
+  animation: none;
+  opacity: 1;
+  visibility: var(--wall-visibility, hidden);
+  transform-origin: 0 0;
+  transform: var(--wall-projection, none);
+  will-change: transform;
+  text-shadow: 0 -1px .7px #1d0c04, 0 1px 0 #b47a48b5, 0 2px 4px #180b06eb;
+}
+[data-interior="ready"] .about-chamber:not([inert]) .about-layout { pointer-events: auto; }
+
+[data-interior="ready"] .about-wordmark {
+  background:
+    linear-gradient(175deg, #efca96f0, #b97e45dd 45%, #f1d3a2eb 80%),
+    url("/scene/pyramid-masonry.webp") 45% 27% / 475px auto;
+}
+[data-interior="ready"] .about-copy { color: #ead0a9; }
+[data-interior="ready"] .about-name { color: #efd3ac; }
+[data-interior="ready"] .about-portrait img {
+  filter: brightness(.72) saturate(.8) sepia(.15);
+  mask-image: radial-gradient(ellipse at 50% 46%, #000 36%, #000e 52%, transparent 72%);
+}
+[data-interior="ready"] :is(.about-highlight, .about-work, .about-tools li) {
+  background: #2a160d35;
+  border-color: #dba36354;
+  box-shadow: inset 0 1px 2px #170b05bc, 0 1px 0 #e3a56f52;
+  color: #f8dfb5;
+}
+[data-interior="ready"] .about-highlight {
+  border-color: #f1b57a5c transparent #492813b5;
+  background: #28150926;
+  box-shadow: inset 0 1px 0 #1a0e08bc, 0 1px 0 #f4b87541;
+}
+[data-interior="ready"] .about-work:hover { background: #251207b5; }
+[data-interior="ready"] .about-work { text-shadow: inherit; }
+
+[data-interior="fallback"]:is([data-phase="turn-forward"], [data-phase="second-entrance"], [data-phase="inner-passage"]) .about-chamber {
+  visibility: hidden;
+}
+
+.about-wall-shade {
+  background:
+    linear-gradient(90deg, #100b08d0, #140d0952 43%, #160e0959 58%, #0c0806bb),
+    linear-gradient(0deg, #100a07ac, transparent 46%, transparent 71%, #130c08a2);
+}
+
+.about-layout {
+  --scroll-animation: journey-about-inscription;
+  position: absolute;
+  inset: max(calc(var(--frame) + 63px), 13svh) var(--edge) calc(var(--frame) + 32px);
+  display: grid;
+  grid-template: "text portrait highlights" auto / minmax(0, 1.45fr) minmax(0, .97fr) minmax(0, 1fr);
+  align-content: safe center;
+  align-items: center;
+  gap: clamp(14px, 2.45vw, 42px);
+  max-width: 1380px;
+  margin-inline: auto;
+  padding: 4px;
+  overflow: auto;
+  scrollbar-width: thin;
+  opacity: 0;
+  text-shadow: 0 2px 8px #130905d6;
+}
+
+.about-text { grid-area: text; }
+.about-kicker {
+  display: flex;
+  align-items: center;
+  gap: .8em;
+  margin: 0 0 .75rem;
+  color: #eab47b;
+}
+.about-kicker::after {
+  content: "";
+  width: 2em;
+  height: 1px;
+  background: currentColor;
+  opacity: .75;
+}
+
+.about-wordmark {
+  position: relative;
+  width: min(100%, 650px);
+  aspect-ratio: 1440 / 215;
+  margin: 0 0 .5rem;
+  background-color: #f9d59b;
+  mask: url("/scene/about-khalid-wordmark.png") left center / contain no-repeat;
+}
+
+.about-name {
+  margin: 0;
+  color: #f7e7ce;
+  font: 400 clamp(22px, 2vw, 34px) / 1.15 var(--display);
+}
+
+.about-copy {
+  margin-top: clamp(13px, 2.6svh, 27px);
+  color: #f6e6cd;
+  font: 400 clamp(16px, 1.42vw, 21px) / 1.5 var(--display);
+}
+.about-copy p { margin: 0; }
+.about-copy p + p { margin-top: .7em; }
+
+.about-tools {
+  margin-top: 1.25em;
+  color: #edc591;
+}
+.about-tools ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .33em;
+  padding: 0;
+  margin: .48em 0 0;
+  list-style: none;
+}
+.about-tools li {
+  padding: .18em .5em;
+  border: 1px solid #e2a96860;
+  background: #21140fc2;
+  color: #f6deba;
+  font-size: .72em;
+  line-height: 1.22;
+}
+
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35em .8em;
+  margin-top: 1.15em;
+}
+.about-work {
+  display: inline-flex;
+  align-items: center;
+  gap: .8em;
+  padding: .68em .9em;
+  background: #e7bc83;
+  border: 1px solid #f7d6a5;
+  color: #27160c;
+  text-shadow: none;
+  text-decoration: none;
+}
+.about-work:hover { background: #f9d59b; }
+.about-return {
+  color: #f8dcb0;
+  font-size: .79em;
+  text-decoration: underline;
+  text-decoration-color: #dbad70a0;
+  text-underline-offset: 4px;
+}
+.about-return:hover { color: #fff2d6; }
+
+.about-portrait {
+  grid-area: portrait;
+  justify-self: center;
+  width: min(100%, 370px, 59svh);
+  margin: 0;
+}
+.about-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: brightness(.84) saturate(.72);
+  mask-image: radial-gradient(ellipse at 50% 49%, #000 45%, #000f 58%, transparent 77%);
+}
+
+.about-highlights {
+  grid-area: highlights;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(6px, .85vw, 13px);
+  margin: 0;
+}
+.about-highlight {
+  display: flex;
+  flex-direction: column;
+  gap: .3em;
+  padding: clamp(8px, 1.1vw, 17px);
+  border: 1px solid #d49d615f;
+  border-top-color: #d9a97e96;
+  background: linear-gradient(145deg, #5c391f62, #1a110cdf 65%);
+  box-shadow: inset 0 0 0 2px #1f130c6b;
+  color: #e9bd87;
+}
+.about-highlight dt {
+  line-height: 1.26;
+  letter-spacing: .08em;
+  font-size: clamp(9px, .86vw, 13px);
+}
+.about-highlight-value {
+  order: -1;
+  color: #ffe1b2;
+  font: 400 clamp(24px, 2.45vw, 40px) / 1.02 var(--display);
+}
+.about-highlight-detail {
+  color: #efdbc2;
+  font: 400 clamp(12px, 1.1vw, 16px) / 1.2 var(--display);
+}
+
+[data-still="true"][data-phase="about"] :is(.about-chamber, .about-layout) { opacity: 1; }
+
+@keyframes journey-about-chamber {
+  0%, 48% { opacity: 0; }
+  85%, 100% { opacity: 1; }
+}
+
+@keyframes journey-look-left {
+  0%, 48% {
+    transform: perspective(1200px) translate3d(-9%, 0, 0) rotateY(14deg) scale(1.24);
+    animation-timing-function: cubic-bezier(.24, .56, .24, 1);
+  }
+  88%, 100% { transform: perspective(1200px) translate3d(0, 0, 0) rotateY(0deg) scale(1); }
+}
+
+@keyframes journey-about-inscription {
+  0%, 88% { opacity: 0; transform: translateY(5px); }
+  98%, 100% { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 920px) and (orientation: landscape) {
+  .about-layout { column-gap: 12px; grid-template-columns: minmax(0, 1.5fr) minmax(0, .7fr) minmax(0, 1fr); }
+}
+
+@media (max-width: 800px) and (orientation: portrait) {
+  .about-wall img { object-position: 40% 50%; }
+  .about-layout {
+    grid-template: "heading portrait" auto "copy copy" auto "highlights highlights" auto / minmax(0, 1.85fr) minmax(0, 1fr);
+    inset-block: calc(var(--frame) + 58px) calc(var(--frame) + 24px);
+    column-gap: 10px;
+    row-gap: clamp(7px, 1.5svh, 18px);
+  }
+  .about-text { display: contents; }
+  .about-heading { grid-area: heading; }
+  .about-copy { grid-area: copy; margin-top: 0; font-size: clamp(16px, 3.7vw, 20px); line-height: 1.35; }
+  .about-kicker { margin-bottom: .55rem; }
+  .about-wordmark { margin-bottom: .45rem; }
+  .about-name { font-size: clamp(18px, 4vw, 25px); }
+  .about-portrait { width: min(100%, 158px); }
+  .about-actions, .about-tools { margin-top: .7em; }
+  .about-highlights { gap: 6px; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .about-layout { inset-block: calc(var(--frame) + 55px) calc(var(--frame) + 14px); }
+  .about-copy { font-size: 15px; line-height: 1.27; }
+  .about-copy p + p { margin-top: .4em; }
+  .about-tools, .about-actions { margin-top: .63em; }
+}
