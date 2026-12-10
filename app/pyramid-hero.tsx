@@ -1,11 +1,13 @@
 "use client";
 
 import { useMotionValue, useMotionValueEvent, useScroll } from "framer-motion";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Ref } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type Ref } from "react";
 import { AboutChamber } from "./about-chamber";
 import { CamelLoader } from "./camel-loader";
 import { NightSky } from "./night-sky";
 import { PyramidInterior } from "./pyramid-interior";
+import { TechExhibit } from "./tech-exhibit";
+import { techGroups, techStopId } from "./tech-stack";
 
 const widePhoto = "/scene/golden-dunes-wide-1672.webp";
 const wideSizes = "(min-aspect-ratio: 171/100) 100vw, 171svh";
@@ -26,7 +28,7 @@ const initialMotionPreference = () => false;
 const clampProgress = (value: number) => Math.max(0, Math.min(1, value));
 
 type JourneyPhase = "exterior" | "approach" | "crossing" | "wall" | "entrance" | "walk" | "turn" | "about"
-  | "turn-forward" | "second-entrance" | "inner-passage";
+  | "turn-forward" | "second-entrance" | "inner-passage" | "third-entrance" | "tech-room" | "tech-stack";
 
 function Mark() {
   return <span className="pyramid-mark" aria-hidden="true"><i /><i /><i /></span>;
@@ -70,17 +72,21 @@ export function PyramidHero() {
   const journey = useRef<HTMLElement>(null);
   const entranceAnchor = useRef<HTMLDivElement>(null);
   const aboutAnchor = useRef<HTMLDivElement>(null);
+  const innerPassageAnchor = useRef<HTMLDivElement>(null);
+  const techAnchor = useRef<HTMLDivElement>(null);
   const aboutLayout = useRef<HTMLDivElement>(null);
   const exterior = useRef<HTMLImageElement>(null);
   const wallDetail = useRef<HTMLImageElement>(null);
   const passage = useRef<HTMLImageElement>(null);
-  const chapterStops = useRef({ entrance: .37, about: .71 });
+  const chapterStops = useRef({ entrance: .18, about: .34, innerPassage: .48, tech: .62 });
   const fallbackAnimations = useRef<{ animation: Animation; interior: boolean }[]>([]);
   const phaseRef = useRef<JourneyPhase>("exterior");
+  const techIndexRef = useRef(0);
   const [loading, setLoading] = useState(true);
   const [night, setNight] = useState(false);
   const [paused, setPaused] = useState(false);
   const [phase, setPhase] = useState<JourneyPhase>("exterior");
+  const [techIndex, setTechIndex] = useState(0);
   const [interiorReady, setInteriorReady] = useState(false);
   const interiorProgress = useMotionValue(0);
   const reduceMotion = useSyncExternalStore(watchMotionPreference, motionIsReduced, initialMotionPreference);
@@ -90,17 +96,27 @@ export function PyramidHero() {
   const { scrollYProgress } = useScroll({ target: journey, offset: ["start start", "end end"] });
 
   const syncJourney = useCallback((progress: number) => {
-    const { entrance, about } = chapterStops.current;
+    const { entrance, about, innerPassage, tech } = chapterStops.current;
     const descent = clampProgress(progress / entrance);
     const interior = clampProgress((progress - entrance) / (about - entrance));
-    const onward = clampProgress((progress - about) / (1 - about));
-    if (!still) interiorProgress.set(interior + onward);
+    const onward = clampProgress((progress - about) / (innerPassage - about));
+    const arrival = clampProgress((progress - innerPassage) / (tech - innerPassage));
+    const exhibit = clampProgress((progress - tech) / (1 - tech)) * (techGroups.length - 1);
+    if (!still) interiorProgress.set(interior + onward + arrival + exhibit);
+    const nextIndex = Math.round(exhibit);
+    if (nextIndex !== techIndexRef.current) {
+      techIndexRef.current = nextIndex;
+      setTechIndex(nextIndex);
+    }
     for (const layer of fallbackAnimations.current) {
       layer.animation.currentTime = (layer.interior ? interior : descent) * 1000;
     }
 
     let next: JourneyPhase = "exterior";
-    if (onward >= .98) next = "inner-passage";
+    if (arrival >= (still ? .62 : .97)) next = "tech-stack";
+    else if (arrival >= .56) next = "tech-room";
+    else if (arrival >= .22) next = "third-entrance";
+    else if (onward >= .98) next = "inner-passage";
     else if (onward >= .53) next = "second-entrance";
     else if (!still && onward >= .19) next = "turn-forward";
     else if (interior >= (still ? .5 : .90)) next = "about";
@@ -124,8 +140,12 @@ export function PyramidHero() {
     const measureChapters = () => {
       const entrance = entranceAnchor.current?.offsetTop ?? 0;
       const about = aboutAnchor.current?.offsetTop ?? 0;
+      const innerPassage = innerPassageAnchor.current?.offsetTop ?? 0;
+      const tech = techAnchor.current?.offsetTop ?? 0;
       const end = surface.offsetHeight - document.documentElement.clientHeight;
-      if (entrance > 0 && about > entrance && end > about) chapterStops.current = { entrance: entrance / end, about: about / end };
+      if (entrance > 0 && about > entrance && innerPassage > about && tech > innerPassage && end > tech) {
+        chapterStops.current = { entrance: entrance / end, about: about / end, innerPassage: innerPassage / end, tech: tech / end };
+      }
       syncJourney(scrollYProgress.get());
     };
     const observer = new ResizeObserver(measureChapters);
@@ -174,6 +194,7 @@ export function PyramidHero() {
 
   return (
     <main ref={journey} id="exterior" className="journey" data-night={night} data-inside={inside} data-still={still}
+      style={{ "--tech-intervals": techGroups.length - 1 } as CSSProperties}
       data-phase={phase} data-interior={interiorReady && !still ? "ready" : "fallback"}>
       <div className="stage isolate" inert={loading}>
         <div className="scene absolute inset-0" data-scroll-layer>
@@ -216,6 +237,7 @@ export function PyramidHero() {
           <div className="passage-vignette absolute inset-0" />
         </div>
         <AboutChamber active={phase === "about"} layoutRef={aboutLayout} />
+        <TechExhibit active={phase === "tech-stack"} index={techIndex} />
 
         {!still && (
           <div className="storm absolute inset-0" aria-hidden="true" data-scroll-layer>
@@ -266,13 +288,20 @@ export function PyramidHero() {
         </div>
 
         <div className="scene-meter micro-label" aria-hidden="true">
-          <span>{phase === "about" ? "About" : phase === "entrance" ? "Entrance" : phase === "second-entrance" ? "Second entrance" : inside ? "Passage" : "Exterior"}</span>
+          <span>{phase === "tech-stack" || phase === "tech-room" ? "Tech Stack" : phase === "about" ? "About"
+            : phase === "entrance" ? "Entrance" : phase === "second-entrance" ? "Second entrance"
+            : phase === "third-entrance" ? "Third entrance" : inside ? "Passage" : "Exterior"}</span>
           <span className="meter-track"><i data-scroll-layer /></span>
         </div>
       </div>
       <div ref={entranceAnchor} id="entrance" className="entrance-anchor" aria-hidden="true" />
       <div ref={aboutAnchor} id="about" className="about-anchor" aria-hidden="true" />
       <div id="second-entrance" className="second-entrance-anchor" aria-hidden="true" />
+      <div ref={innerPassageAnchor} className="inner-passage-anchor" aria-hidden="true" />
+      {techGroups.map(({ id }, index) => (
+        <div key={id} id={techStopId(index)} ref={index === 0 ? techAnchor : undefined} className="tech-stop-anchor"
+          style={{ "--tech-stop": index } as CSSProperties} aria-hidden="true" />
+      ))}
       <CamelLoader loading={loading} still={still} />
     </main>
   );

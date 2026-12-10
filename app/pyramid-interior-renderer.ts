@@ -4,6 +4,8 @@ import {
   WebGLRenderer,
 } from "three";
 import { mountWallProjection } from "./pyramid-wall-projection";
+import { buildTechRoom } from "./pyramid-tech-room";
+import { stationOffset, techRoomCenter, techTableX, techTableY } from "./tech-stack";
 
 const halfTurn = Math.PI / 2;
 const floorY = 0;
@@ -36,19 +38,27 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
   const camera = new PerspectiveCamera(49, 1, 0.045, 48);
   const wallProjection = mountWallProjection(about, inscriptionX, readingZ);
   const loader = new TextureLoader();
-  const [stoneResult, inscriptionResult] = await Promise.allSettled([
+  const [stoneResult, inscriptionResult, referenceResult, chamberResult] = await Promise.allSettled([
     loader.loadAsync("/scene/pyramid-masonry.webp"),
     loader.loadAsync("/scene/about-wall.webp"),
+    loader.loadAsync("/scene/tech-stack-reference.webp"),
+    loader.loadAsync("/scene/tech-chamber.webp"),
   ]);
+  const reference = referenceResult.status === "fulfilled" ? referenceResult.value : null;
+  const chamber = chamberResult.status === "fulfilled" ? chamberResult.value : null;
   if (stoneResult.status !== "fulfilled" || inscriptionResult.status !== "fulfilled") {
     if (stoneResult.status === "fulfilled") stoneResult.value.dispose();
     if (inscriptionResult.status === "fulfilled") inscriptionResult.value.dispose();
+    reference?.dispose();
+    chamber?.dispose();
     renderer.dispose();
     return null;
   }
   const stone = stoneResult.value;
   const inscription = inscriptionResult.value;
   const textures: Texture[] = [stone, inscription];
+  if (reference) textures.push(reference);
+  if (chamber) textures.push(chamber);
   const materials: MeshLambertMaterial[] = [];
   const geometry: (BoxGeometry | PlaneGeometry)[] = [];
 
@@ -116,15 +126,21 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     slab(.18, 3.15, .35, sideOfDoor * 1.92, 1.575, -1.55, stoneTrim);
     slab(.44, 2.54, .63, .02 + sideOfDoor * 1.37, 1.27, secondDoorwayZ + .33, stoneTrim);
     slab(.17, 2.51, .20, .02 + sideOfDoor * 1.19, 1.255, secondDoorwayZ + .68, stoneTrim);
-    slab(.30, ceilingY, 18.75, sideOfDoor * 1.91, ceilingY / 2, -23.02, side);
-    slab(.16, 2.92, .52, sideOfDoor * 1.69, 1.46, -21.05, stoneTrim);
+    slab(.39, 2.68, .64, sideOfDoor * 1.56, 1.34, -21.05, stoneTrim);
+    slab(.72, 2.56, .37, 1.88, 1.28, techRoomCenter.z + sideOfDoor * 1.51, stoneTrim);
   }
+  slab(.30, ceilingY, 18.75, -1.91, ceilingY / 2, -23.02, side);
+  slab(.30, ceilingY, 10.37, 1.91, ceilingY / 2, -18.82, side);
+  slab(.30, ceilingY, 5.55, 1.91, ceilingY / 2, -29.72, side);
+  slab(.73, .92, 3.43, 1.88, 2.99, techRoomCenter.z, stoneTrim);
+  slab(.69, .09, 3.02, 1.90, .045, techRoomCenter.z, stoneTrim);
   slab(4.15, .82, .84, 0, 3.07, doorwayZ, stoneTrim);
   slab(2.33, .14, .82, 0, .07, doorwayZ, stoneTrim);
   slab(4.07, .37, .45, 0, 3.26, -1.55, stoneTrim);
   slab(3.27, .33, .64, .02, 2.70, secondDoorwayZ + .32, stoneTrim);
   slab(2.44, .09, .93, .02, .045, secondDoorwayZ + .08, stoneTrim);
-  slab(3.78, .52, .53, 0, 3.18, -21.05, stoneTrim);
+  slab(3.78, .79, .65, 0, 3.075, -21.05, stoneTrim);
+  slab(2.74, .045, .63, 0, .0225, -21.05, stoneTrim);
   slab(3.8, ceilingY, .30, 0, ceilingY / 2, -32.46, corridorEnd);
 
   const light = (x: number, y: number, z: number, power: number, range: number) => {
@@ -139,6 +155,8 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
   light(.87, 2.65, -12.02, 15, 9);
   light(-.60, 2.54, -17.16, 18, 10);
   light(.38, 2.26, -22.08, 17, 10);
+  const techRoom = buildTechRoom(stone, reference, chamber);
+  scene.add(techRoom.room);
 
   let lastRendered = -1;
 
@@ -153,7 +171,9 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
   }
 
   function render(scroll: number) {
-    const progress = scroll > .88 && scroll < 1.19 ? .88 : scroll;
+    const station = Math.floor(Math.max(0, scroll - 3));
+    const scan = station + smooth((Math.max(0, scroll - 3) - station - .16) / .68);
+    const progress = scroll > 3 ? 3 + scan : scroll > .88 && scroll < 1.19 ? .88 : scroll;
     if (progress === lastRendered) return;
     lastRendered = progress;
     // Walk in a straight line first. The shoulder and head motion follow distance traveled.
@@ -173,6 +193,26 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     );
     camera.rotation.set(-.031 + .025 * lookLeft, halfTurn * lookLeft,
       Math.sin(footfall * .5) * .009 * stepEnvelope, "YXZ");
+    if (progress > 2) {
+      const approach = smooth((progress - 2) / .37);
+      const lookRight = smooth((progress - 2.37) / .22);
+      const enter = smooth((progress - 2.56) / .30);
+      const lean = smooth((progress - 2.79) / .21);
+      const gait = Math.sin((approach * 7 + enter * 6) * Math.PI);
+      const walking = Math.sin(approach * Math.PI) + Math.sin(enter * Math.PI);
+      const focusX = narrow ? 6.06 : 6.73;
+      const focusY = narrow ? 2.55 : 2.36;
+      const pitch = Math.atan2(focusY - techTableY - .11, techTableX - focusX);
+      techRoom.illuminate(scan, lean);
+      camera.position.set(
+        5.3 * enter + (focusX - 5.3) * lean,
+        1.59 + (focusY - 1.59) * lean + gait * .026 * walking,
+        -18.64 + (techRoomCenter.z + 18.64) * approach + stationOffset(scan) * lean,
+      );
+      camera.rotation.set(-.031 - (pitch - .031) * lean, -halfTurn * lookRight, gait * walking * .006, "YXZ");
+    }
+    techRoom.room.visible = progress >= 2.10;
+    if (progress <= 2) techRoom.illuminate(0, 0);
     renderer.render(scene, camera);
     wallProjection.render(camera, camera.position.z < doorwayZ - 1.04 && camera.position.z > secondDoorwayZ);
   }
@@ -181,6 +221,7 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     for (const shape of geometry) shape.dispose();
     for (const surface of materials) surface.dispose();
     for (const texture of textures) texture.dispose();
+    techRoom.dispose();
     renderer.dispose();
   }
 
