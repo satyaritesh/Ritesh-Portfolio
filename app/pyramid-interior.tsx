@@ -6,18 +6,28 @@ import type { buildPyramidInterior } from "./pyramid-interior-renderer";
 
 type InteriorRenderer = NonNullable<Awaited<ReturnType<typeof buildPyramidInterior>>>;
 
-export function PyramidInterior({ enabled, progress, onReady, aboutLayout }: {
+export function PyramidInterior({ enabled, animate, progress, onReady, aboutLayout, projectLayout }: {
   enabled: boolean;
+  animate: boolean;
   progress: MotionValue<number>;
   onReady: (ready: boolean) => void;
   aboutLayout: RefObject<HTMLDivElement | null>;
+  projectLayout: RefObject<HTMLDivElement | null>;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const animation = useRef(animate);
+  const wake = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    animation.current = animate;
+    wake.current?.();
+  }, [animate]);
 
   useEffect(() => {
     const target = canvas.current;
     const carving = aboutLayout.current;
-    if (!enabled || !target || !carving) return;
+    const project = projectLayout.current;
+    if (!enabled || !target || !carving || !project) return;
 
     let active = true;
     let contextLost = false;
@@ -25,12 +35,15 @@ export function PyramidInterior({ enabled, progress, onReady, aboutLayout }: {
     let renderer: InteriorRenderer | null = null;
 
     const invalidate = () => {
-      if (frame || !renderer || contextLost) return;
-      frame = requestAnimationFrame(() => {
+      if (frame || !renderer || contextLost || document.hidden) return;
+      frame = requestAnimationFrame((time) => {
         frame = 0;
-        renderer?.render(progress.get());
+        renderer?.render(progress.get(), animation.current ? time : undefined);
+        if (animation.current) invalidate();
       });
     };
+    wake.current = invalidate;
+    document.addEventListener("visibilitychange", invalidate);
 
     const resize = () => {
       const bounds = target.getBoundingClientRect();
@@ -56,11 +69,11 @@ export function PyramidInterior({ enabled, progress, onReady, aboutLayout }: {
     target.addEventListener("webglcontextlost", loseContext);
     target.addEventListener("webglcontextrestored", restoreContext);
 
-    async function prepare(element: HTMLCanvasElement, wall: HTMLElement) {
+    async function prepare(element: HTMLCanvasElement, wall: HTMLElement, panel: HTMLElement) {
       try {
         const { buildPyramidInterior } = await import("./pyramid-interior-renderer");
         if (!active) return;
-        const result = await buildPyramidInterior(element, wall);
+        const result = await buildPyramidInterior(element, wall, panel);
         if (!active) {
           result?.dispose();
           return;
@@ -75,10 +88,12 @@ export function PyramidInterior({ enabled, progress, onReady, aboutLayout }: {
         if (active) onReady(false);
       }
     }
-    void prepare(target, carving);
+    void prepare(target, carving, project);
 
     return () => {
       active = false;
+      wake.current = null;
+      document.removeEventListener("visibilitychange", invalidate);
       watcher.disconnect();
       unsubscribe();
       cancelAnimationFrame(frame);
@@ -87,9 +102,11 @@ export function PyramidInterior({ enabled, progress, onReady, aboutLayout }: {
       renderer?.dispose();
       carving.style.removeProperty("--wall-projection");
       carving.style.removeProperty("--wall-visibility");
+      project.style.removeProperty("--wall-projection");
+      project.style.removeProperty("--wall-visibility");
       onReady(false);
     };
-  }, [aboutLayout, enabled, onReady, progress]);
+  }, [aboutLayout, enabled, onReady, progress, projectLayout]);
 
   return <canvas ref={canvas} className="pyramid-interior absolute inset-0 size-full" aria-hidden="true" />;
 }

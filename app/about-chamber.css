@@ -56,7 +56,8 @@
 [data-interior="ready"] .about-work { text-shadow: inherit; }
 
 [data-interior="fallback"]:is([data-phase="turn-forward"], [data-phase="second-entrance"], [data-phase="inner-passage"],
-  [data-phase="third-entrance"], [data-phase="tech-room"], [data-phase="tech-stack"]) .about-chamber {
+  [data-phase="third-entrance"], [data-phase="tech-room"], [data-phase="tech-stack"],
+  [data-phase="tech-exit"], [data-phase="project-hall"], [data-phase="projects"]) .about-chamber {
   visibility: hidden;
 }
 

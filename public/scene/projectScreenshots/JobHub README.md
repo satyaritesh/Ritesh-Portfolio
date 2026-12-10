@@ -1,0 +1,268 @@
+# 💼 JobHub
+
+A premium, production-ready MERN (MongoDB, Express, React, Node.js) web application built with TypeScript, Tailwind CSS, and shadcn/ui. **JobHub** provides a secure, role-based matchmaking platform specifically designed to connect daily-wage workers and contractors.
+
+---
+
+<p align="center">
+  <a href="#-features">Features</a> •
+  <a href="#-tech-stack">Tech Stack</a> •
+  <a href="#-architecture">Architecture</a> •
+  <a href="#-database-schema">Database Schema</a> •
+  <a href="#-api-endpoints">API Reference</a> •
+  <a href="#-folder-structure">Structure</a> •
+  <a href="#-getting-started">Getting Started</a> •
+  <a href="#-deployment">Deployment</a>
+</p>
+
+---
+
+## 🌟 Features
+
+### 🔐 Security & Role-Based Access Control (RBAC)
+- **Dual User Personas**: Custom registration paths for **Workers** (Job Seekers) and **Contractors** (Job Creators).
+- **Secure Authentication**: Cookie-based JWT authentication with `httpOnly`, `secure`, and `sameSite` policies protecting backend routes.
+- **Credential Protection**: Secure password hashing with `bcryptjs` (10 rounds salting) run pre-save.
+
+### 📋 Contractor Dashboard
+- **Create Job Openings**: Contractors can publish jobs with a title, description, location details, and application deadlines.
+- **Profile Summary**: Dynamically pulls contractor details, bio, and avatar.
+
+### 💼 Worker Job Hub
+- **Job Board**: Live feed of available job opportunities, automatically ordered by creation date (newest first).
+- **Single-Click Applications**: Workers can quickly apply to job postings. Duplicate applications are prevented via strict database check validations.
+
+### 🎨 Stunning UI/UX
+- **Glassmorphic Landing Page**: Modern visual design featuring gradient mesh backgrounds, interactive hover states, and smooth scaling micro-animations.
+- **Rich Elements**: Integrates Tailwind CSS, `lucide-react` icons, shadcn/ui components (Radix UI primitives), and real-time state feedback via `sonner` toasts.
+
+---
+
+## 🛠️ Tech Stack
+
+| Category | Technology | Description |
+| :--- | :--- | :--- |
+| **Frontend Core** | React 18, TypeScript, Vite | Ultra-fast page rendering & type safety |
+| **State Management** | Redux Toolkit | Centralized authentication and persistent state |
+| **Styling & UI** | Tailwind CSS, shadcn/ui | Premium layout design & responsive grid system |
+| **Backend Core** | Node.js, Express 5.x | Highly scalable, modern ES modules server |
+| **Database** | MongoDB, Mongoose | NoSQL Document DB with structured schemas |
+| **Authentication** | JWT, Cookie-parser | Stateless authentication securely stored in cookies |
+| **HTTP Client** | Axios | Configured API client with credentials support |
+
+---
+
+## 📐 Architecture
+
+```mermaid
+graph TD
+    %% Styling Nodes
+    classDef client fill:#f9f0ff,stroke:#d946ef,stroke-width:2px;
+    classDef server fill:#f0f7ff,stroke:#3b82f6,stroke-width:2px;
+    classDef database fill:#f0fdf4,stroke:#22c55e,stroke-width:2px;
+
+    %% Frontend Components
+    subgraph Client [React Single Page Application]
+        Landing[Landing Page]:::client
+        Login[Auth Pages: Login/Signup]:::client
+        Dashboard[User Dashboard]:::client
+        BrowseJobs[Job Board]:::client
+        ReduxStore[Redux Auth State]:::client
+    end
+
+    %% Backend Router & Controllers
+    subgraph Server [Express API Gateway]
+        AuthMiddleware[JWT Middleware]:::server
+        AuthRouter[Auth Routes]:::server
+        PostRouter[Job Post Routes]:::server
+        UserController[User Controller]:::server
+        PostController[Post Controller]:::server
+    end
+
+    %% Database Layer
+    subgraph Storage [MongoDB Atlas Cluster]
+        UsersColl[(User Collection)]:::database
+        PostsColl[(Post Collection)]:::database
+        AppsColl[(Application Collection)]:::database
+    end
+
+    %% Connections
+    Landing --> Login
+    Login --> ReduxStore
+    Dashboard --> AuthMiddleware
+    BrowseJobs --> AuthMiddleware
+    
+    AuthMiddleware --> AuthRouter
+    AuthMiddleware --> PostRouter
+    
+    AuthRouter --> UserController
+    PostRouter --> PostController
+    
+    UserController --> UsersColl
+    PostController --> PostsColl
+    PostController --> AppsColl
+```
+
+---
+
+## 🗄️ Database Schema
+
+The database models are designed with schema validation and document relations:
+
+```mermaid
+erDiagram
+    USER ||--o{ POST : "creates"
+    USER ||--o{ APPLICATION : "submits"
+    POST ||--o{ APPLICATION : "receives"
+
+    USER {
+        ObjectId id PK
+        string email "Unique, Lowercase"
+        string password "Hashed"
+        string name
+        string location
+        string bio
+        string role "worker | contractor"
+        date createdAt
+        date updatedAt
+    }
+
+    POST {
+        ObjectId id PK
+        ObjectId user FK "Ref User"
+        string title
+        string content
+        string wantedLocation
+        string wantedDate
+        date createdAt
+        date updatedAt
+    }
+
+    APPLICATION {
+        ObjectId id PK
+        ObjectId user FK "Ref User"
+        ObjectId post FK "Ref Post"
+        string status "pending | accepted | rejected"
+        date createdAt
+        date updatedAt
+    }
+```
+
+---
+
+## 🔌 API Endpoints
+
+All routes are prefixed with `/api`.
+
+### 🔐 Authentication
+
+| Method | Endpoint | Description | Auth Required |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/auth/signup` | Register a new user (`worker` / `contractor`) | No |
+| `POST` | `/auth/login` | Login user, signs JWT and sets Cookie | No |
+| `POST` | `/auth/logout` | Clear HTTP-Only auth token cookie | Yes |
+| `GET` | `/auth/get-current-user` | Fetch currently logged in user info | Yes |
+| `GET` | `/auth/dashboard` | Fetch detailed user info (excluding password) | Yes |
+
+### 📝 Job Posts & Applications
+
+| Method | Endpoint | Description | Auth Required |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/post/create-post` | Create a new job listing (Contractors only) | Yes |
+| `GET` | `/post/get-posts` | Fetch all available jobs (Ordered newest first) | Yes |
+| `POST` | `/post/apply/:postId` | Apply for a specific job post | Yes |
+
+---
+
+## 📁 Folder Structure
+
+```text
+JobHub/
+├── JobHub/                  # Codebase Directory
+│   ├── backend/             # Express API Server
+│   │   ├── src/
+│   │   │   ├── DB/          # MongoDB Connection Instance
+│   │   │   ├── controllers/ # API Route Controller Handlers
+│   │   │   ├── middlewares/ # Auth verification & Validation
+│   │   │   ├── models/      # Mongoose Schema Definitions
+│   │   │   ├── routes/      # Express Endpoint Routers
+│   │   │   ├── utils/       # Standardized response generators
+│   │   │   └── index.js     # Server entrypoint
+│   │   ├── vercel.json      # Backend deployment config
+│   │   └── package.json     
+│   │
+│   └── frontend/            # React Client App (Vite + TS)
+│       ├── src/
+│       │   ├── components/  # Shared layouts & shadcn/ui components
+│       │   ├── connecting/  # Axios API integrations
+│       │   ├── hooks/       # Custom React hooks
+│       │   ├── pages/       # Page components (Dashboard, Landing, etc.)
+│       │   ├── store/       # Redux slices and store setup
+│       │   ├── App.tsx      # Routing config & root element
+│       │   └── main.tsx     
+│       ├── vercel.json      # Frontend rewrite configurations
+│       └── package.json
+│
+└── JobHubProof/             # Project documentation artifacts
+    └── Job Hub Proof.pdf    # PDF Proof of concept file
+```
+
+---
+
+## 🚀 Getting Started
+
+Follow these steps to run the application locally on your system.
+
+### Prerequisites
+- Node.js (v18 or above recommended)
+- npm or yarn
+- MongoDB connection string (Atlas or Local Instance)
+
+### 1. Setup Backend
+1. Navigate to the backend directory:
+   ```bash
+   cd JobHub/backend
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Create a `.env` file in the `backend` root and configure the following variables:
+   ```env
+   PORT=8000
+   MONGODB_URI=your_mongodb_connection_uri
+   JWT_SECRET=your_jwt_secret_key
+   ```
+4. Start the backend server in development mode:
+   ```bash
+   npm run dev
+   ```
+   *The server will boot up and start listening on http://localhost:8000.*
+
+### 2. Setup Frontend
+1. Navigate to the frontend directory:
+   ```bash
+   cd ../frontend
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Open `src/connecting/index.ts` and set the `baseURL` matching your backend:
+   ```typescript
+   const baseURL: string = "http://localhost:8000/api";
+   ```
+4. Run the frontend development server:
+   ```bash
+   npm run dev
+   ```
+   *The app will spin up. Click on the terminal link (usually http://localhost:5173) to view it.*
+
+---
+
+## 🌐 Deployment
+
+Both the frontend and backend are configured for zero-configuration deployments on **Vercel**:
+
+- **Backend (`backend/vercel.json`)**: Configures Express via Vercel Serverless Functions (`@vercel/node`) to resolve all paths through `src/index.js`.
+- **Frontend (`frontend/vercel.json`)**: Handles client-side routing rewrites, forwarding all source URLs to the index root `/` page for React Router handler compatibility.

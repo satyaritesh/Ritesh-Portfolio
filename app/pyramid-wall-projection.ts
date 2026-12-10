@@ -1,6 +1,11 @@
 import { Matrix4, Vector4, type PerspectiveCamera } from "three";
 
-export function mountWallProjection(element: HTMLElement, wallX: number, centerZ: number) {
+export function mountWallProjection(
+  element: HTMLElement,
+  wallX: number,
+  centerZ: number,
+  opening?: { width: number; height: number; centerY: number },
+) {
   const viewProjection = new Matrix4();
   const origin = new Vector4();
   const right = new Vector4();
@@ -11,7 +16,8 @@ export function mountWallProjection(element: HTMLElement, wallX: number, centerZ
   let top = 0;
   let panelWidth = 0;
   let panelHeight = 0;
-  let unitsPerPixel = 0;
+  let horizontalScale = 0;
+  let verticalScale = 0;
 
   function measure(viewWidth: number, viewHeight: number, focusDistance: number, fieldOfView: number) {
     width = viewWidth;
@@ -21,19 +27,21 @@ export function mountWallProjection(element: HTMLElement, wallX: number, centerZ
     panelWidth = element.offsetWidth;
     panelHeight = element.offsetHeight;
     const viewSpan = 2 * focusDistance * Math.tan(fieldOfView * Math.PI / 360);
-    unitsPerPixel = Math.min(viewSpan / height, 7.65 / panelWidth);
+    const wallScale = Math.min(viewSpan / height, 7.65 / panelWidth);
+    horizontalScale = opening ? opening.width / panelWidth : wallScale;
+    verticalScale = opening ? opening.height / panelHeight : wallScale;
   }
 
-  function render(camera: PerspectiveCamera, inChamber: boolean) {
+  function render(camera: PerspectiveCamera, inChamber: boolean, wallZ = centerZ) {
     viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     origin.set(
       wallX,
-      1.585 + (height / 2 - top) * unitsPerPixel,
-      centerZ + panelWidth * unitsPerPixel / 2,
+      opening ? opening.centerY + opening.height / 2 : 1.585 + (height / 2 - top) * verticalScale,
+      wallZ + panelWidth * horizontalScale / 2,
       1,
     ).applyMatrix4(viewProjection);
-    right.set(0, 0, -unitsPerPixel, 0).applyMatrix4(viewProjection);
-    down.set(0, -unitsPerPixel, 0, 0).applyMatrix4(viewProjection);
+    right.set(0, 0, -horizontalScale, 0).applyMatrix4(viewProjection);
+    down.set(0, -verticalScale, 0, 0).applyMatrix4(viewProjection);
 
     // Ignore the projection when all four corners lie outside the same side of the view.
     const maxCorner = (value: number, across: number, below: number) =>

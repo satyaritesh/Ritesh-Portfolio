@@ -37,7 +37,7 @@ export function TechExhibit({ active, index }: { active: boolean; index: number 
         {index < techGroups.length - 1 ? (
           <a href={`#${techStopId(index + 1)}`} aria-label="Next tech group"><span aria-hidden="true">→</span></a>
         ) : (
-          <span className="tech-index-end" aria-hidden="true">→</span>
+          <a href="#projects" aria-label="Continue to Projects"><span aria-hidden="true">→</span></a>
         )}
       </nav>
     </section>

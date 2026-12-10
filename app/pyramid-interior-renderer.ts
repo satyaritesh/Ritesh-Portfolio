@@ -5,7 +5,11 @@ import {
 } from "three";
 import { mountWallProjection } from "./pyramid-wall-projection";
 import { buildTechRoom } from "./pyramid-tech-room";
-import { stationOffset, techRoomCenter, techTableX, techTableY } from "./tech-stack";
+import { stationOffset, techGroups, techRoomCenter, techTableX, techTableY } from "./tech-stack";
+import { buildSconces } from "./pyramid-fire";
+import { buildTombRoom } from "./pyramid-tomb-room";
+import { positionProjectCamera } from "./pyramid-project-camera";
+import { getProjectStop, tombFrameOpening, tombOffset, tombRevealProgress, tombRoomCenter } from "./projects";
 
 const halfTurn = Math.PI / 2;
 const floorY = 0;
@@ -16,6 +20,7 @@ const chamberRight = 2.9;
 const secondDoorwayZ = -13.4;
 const readingZ = -8.43;
 const inscriptionX = chamberLeft + .027;
+const techEnd = 2 + techGroups.length;
 
 function unit(value: number) {
   return Math.max(0, Math.min(1, value));
@@ -26,7 +31,7 @@ function smooth(value: number) {
   return t * t * (3 - 2 * t);
 }
 
-export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTMLElement) {
+export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTMLElement, project: HTMLElement) {
   const context = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "low-power" });
   if (!context) return null;
 
@@ -37,20 +42,27 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
   scene.fog = new FogExp2("#24180e", 0.043);
   const camera = new PerspectiveCamera(49, 1, 0.045, 48);
   const wallProjection = mountWallProjection(about, inscriptionX, readingZ);
+  const projectProjection = mountWallProjection(project, tombFrameOpening.planeX, tombRoomCenter.z, tombFrameOpening);
   const loader = new TextureLoader();
-  const [stoneResult, inscriptionResult, referenceResult, chamberResult] = await Promise.allSettled([
+  const [stoneResult, inscriptionResult, referenceResult, chamberResult, tombResult, lidResult] = await Promise.allSettled([
     loader.loadAsync("/scene/pyramid-masonry.webp"),
     loader.loadAsync("/scene/about-wall.webp"),
     loader.loadAsync("/scene/tech-stack-reference.webp"),
-    loader.loadAsync("/scene/tech-chamber.webp"),
+    loader.loadAsync("/scene/tech-chamber-unlit.webp"),
+    loader.loadAsync("/scene/projects-chamber.webp"),
+    loader.loadAsync("/scene/sarcophagus-relief.webp"),
   ]);
   const reference = referenceResult.status === "fulfilled" ? referenceResult.value : null;
   const chamber = chamberResult.status === "fulfilled" ? chamberResult.value : null;
+  const tombBackdrop = tombResult.status === "fulfilled" ? tombResult.value : null;
+  const tombLid = lidResult.status === "fulfilled" ? lidResult.value : null;
   if (stoneResult.status !== "fulfilled" || inscriptionResult.status !== "fulfilled") {
     if (stoneResult.status === "fulfilled") stoneResult.value.dispose();
     if (inscriptionResult.status === "fulfilled") inscriptionResult.value.dispose();
     reference?.dispose();
     chamber?.dispose();
+    tombBackdrop?.dispose();
+    tombLid?.dispose();
     renderer.dispose();
     return null;
   }
@@ -59,6 +71,8 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
   const textures: Texture[] = [stone, inscription];
   if (reference) textures.push(reference);
   if (chamber) textures.push(chamber);
+  if (tombBackdrop) textures.push(tombBackdrop);
+  if (tombLid) textures.push(tombLid);
   const materials: MeshLambertMaterial[] = [];
   const geometry: (BoxGeometry | PlaneGeometry)[] = [];
 
@@ -128,8 +142,12 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     slab(.17, 2.51, .20, .02 + sideOfDoor * 1.19, 1.255, secondDoorwayZ + .68, stoneTrim);
     slab(.39, 2.68, .64, sideOfDoor * 1.56, 1.34, -21.05, stoneTrim);
     slab(.72, 2.56, .37, 1.88, 1.28, techRoomCenter.z + sideOfDoor * 1.51, stoneTrim);
+    slab(.72, 2.64, .38, -1.88, 1.32, tombRoomCenter.z + sideOfDoor * 1.51, stoneTrim);
   }
-  slab(.30, ceilingY, 18.75, -1.91, ceilingY / 2, -23.02, side);
+  slab(.30, ceilingY, 15.61, -1.91, ceilingY / 2, -21.45, side);
+  slab(.30, ceilingY, .24, -1.91, ceilingY / 2, -32.37, side);
+  slab(.73, .83, 3.43, -1.88, 3.035, tombRoomCenter.z, stoneTrim);
+  slab(.69, .082, 2.99, -1.90, .041, tombRoomCenter.z, stoneTrim);
   slab(.30, ceilingY, 10.37, 1.91, ceilingY / 2, -18.82, side);
   slab(.30, ceilingY, 5.55, 1.91, ceilingY / 2, -29.72, side);
   slab(.73, .92, 3.43, 1.88, 2.99, techRoomCenter.z, stoneTrim);
@@ -143,10 +161,12 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
   slab(2.74, .045, .63, 0, .0225, -21.05, stoneTrim);
   slab(3.8, ceilingY, .30, 0, ceilingY / 2, -32.46, corridorEnd);
 
+  const lights: { source: PointLight; power: number }[] = [];
   const light = (x: number, y: number, z: number, power: number, range: number) => {
     const source = new PointLight(0xffb66c, power, range, 2);
     source.position.set(x, y, z);
     scene.add(source);
+    lights.push({ source, power });
   };
   scene.add(new AmbientLight(0xf5d8b6, 0.62));
   light(-.93, 2.45, 1.2, 17, 12);
@@ -155,8 +175,18 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
   light(.87, 2.65, -12.02, 15, 9);
   light(-.60, 2.54, -17.16, 18, 10);
   light(.38, 2.26, -22.08, 17, 10);
+  light(1.04, 2.17, -28.37, 15, 7);
+  const sconces = buildSconces([
+    { x: -1.62, z: 1.00, side: -1 }, { x: 1.62, z: -2.18, side: 1 },
+    { x: 2.60, z: -6.05, side: 1 }, { x: 2.60, z: -10.38, side: 1 },
+    { x: -1.58, z: -15.18, side: -1 }, { x: 1.58, z: -19.06, side: 1 },
+    { x: -1.57, z: -22.83, side: -1 }, { x: 1.58, z: -28.54, side: 1 },
+  ]);
+  scene.add(sconces.group);
   const techRoom = buildTechRoom(stone, reference, chamber);
   scene.add(techRoom.room);
+  const tombRoom = buildTombRoom(stone, tombBackdrop, tombLid);
+  scene.add(tombRoom.room);
 
   let lastRendered = -1;
 
@@ -167,15 +197,31 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     renderer.setSize(width, height, false);
     const focusX = camera.aspect < .8 ? -.38 : -.12;
     wallProjection.measure(width, height, focusX - inscriptionX, camera.fov);
+    projectProjection.measure(width, height, 0, camera.fov);
     lastRendered = -1;
   }
 
-  function render(scroll: number) {
-    const station = Math.floor(Math.max(0, scroll - 3));
-    const scan = station + smooth((Math.max(0, scroll - 3) - station - .16) / .68);
-    const progress = scroll > 3 ? 3 + scan : scroll > .88 && scroll < 1.19 ? .88 : scroll;
-    if (progress === lastRendered) return;
+  function render(scroll: number, timestamp?: number) {
+    const table = Math.max(0, Math.min(techEnd, scroll) - 3);
+    const station = Math.floor(table);
+    const scan = station + smooth((table - station - .16) / .68);
+    const progress = scroll > techEnd ? scroll : scroll > 3 ? 3 + scan : scroll > .88 && scroll < 1.19 ? .88 : scroll;
+    const moved = progress !== lastRendered;
+    if (!moved && timestamp === undefined) return;
     lastRendered = progress;
+    if (timestamp !== undefined) {
+      const t = (timestamp / 1000) % 1024;
+      sconces.flicker(t);
+      lights.forEach(({ source, power }, i) => {
+        source.intensity = power * (1 + Math.sin(t * 9.3 + i * 2.1) * .055 + Math.sin(t * 14 + i) * .035);
+      });
+      if (techRoom.room.visible) techRoom.flicker(t);
+      if (tombRoom.room.visible) tombRoom.flicker(t);
+    }
+    if (!moved) {
+      renderer.render(scene, camera);
+      return;
+    }
     // Walk in a straight line first. The shoulder and head motion follow distance traveled.
     const walk = unit(progress / 0.54);
     const turn = smooth((progress - .56) / .32);
@@ -193,7 +239,7 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     );
     camera.rotation.set(-.031 + .025 * lookLeft, halfTurn * lookLeft,
       Math.sin(footfall * .5) * .009 * stepEnvelope, "YXZ");
-    if (progress > 2) {
+    if (progress > 2 && progress <= techEnd) {
       const approach = smooth((progress - 2) / .37);
       const lookRight = smooth((progress - 2.37) / .22);
       const enter = smooth((progress - 2.56) / .30);
@@ -211,10 +257,20 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
       );
       camera.rotation.set(-.031 - (pitch - .031) * lean, -halfTurn * lookRight, gait * walking * .006, "YXZ");
     }
-    techRoom.room.visible = progress >= 2.10;
+    const projectArrival = unit(progress - techEnd);
+    const projectStops = Math.max(0, progress - techEnd - 1);
+    if (progress > techEnd) {
+      const pose = positionProjectCamera(camera, projectArrival, projectStops);
+      tombRoom.pose(pose.base, pose.open, pose.nextOpen);
+      techRoom.illuminate(techGroups.length - 1, 1 - smooth(projectArrival / .18));
+    }
+    techRoom.room.visible = progress >= 2.10 && projectArrival < .51;
+    tombRoom.room.visible = projectArrival >= .52;
     if (progress <= 2) techRoom.illuminate(0, 0);
     renderer.render(scene, camera);
     wallProjection.render(camera, camera.position.z < doorwayZ - 1.04 && camera.position.z > secondDoorwayZ);
+    const { index, inspecting } = getProjectStop(projectStops);
+    projectProjection.render(camera, projectArrival >= tombRevealProgress && inspecting, tombRoomCenter.z - tombOffset(index));
   }
 
   function dispose() {
@@ -222,6 +278,8 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     for (const surface of materials) surface.dispose();
     for (const texture of textures) texture.dispose();
     techRoom.dispose();
+    tombRoom.dispose();
+    sconces.dispose();
     renderer.dispose();
   }
 

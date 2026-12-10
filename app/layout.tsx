@@ -4,6 +4,7 @@ import "@fontsource-variable/tektur";
 import "./globals.css";
 import "./about-chamber.css";
 import "./tech-exhibit.css";
+import "./project-exhibit.css";
 
 export const metadata: Metadata = {
   title: "Satya Ritesh Bommisetty — Portfolio",

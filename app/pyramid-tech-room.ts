@@ -5,6 +5,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { stationOffset, techGroups, techRoomCenter, techTableX, techTableY } from "./tech-stack";
+import { buildFlames } from "./pyramid-fire";
 
 const rightAngle = Math.PI / 2;
 const tableZ = techRoomCenter.x - techTableX;
@@ -267,15 +268,25 @@ export function buildTechRoom(stone: Texture, reference: Texture | null, artwork
   lamp.position.set(0, 2.55, tableZ + 1.1);
   room.add(lamp);
 
+  // The rear wall plate contains the four bronze bowls. Place the flames at their rims.
+  const bowlFlames = buildFlames([
+    [.013, .725], [.223, .673], [.778, .673], [.985, .725],
+  ].map(([x, y]) => ({
+    x: (x - .5) * 13.65, y: (1 - y) * 5.68, z: -5.811,
+    width: .62, height: .70,
+  })));
+  room.add(bowlFlames.mesh);
+
   function illuminate(station: number, lean: number) {
     lamp.position.x = stationOffset(station);
     lamp.intensity = 8.5 * lean;
   }
 
   function dispose() {
+    bowlFlames.dispose();
     geometry.forEach((shape) => shape.dispose());
     materials.forEach((material) => material.dispose());
     textures.forEach((texture) => texture.dispose());
   }
-  return { room, illuminate, dispose };
+  return { room, illuminate, flicker: bowlFlames.flicker, dispose };
 }

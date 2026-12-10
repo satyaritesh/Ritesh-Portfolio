@@ -32,10 +32,14 @@ button { cursor: pointer; }
   --exit-distance: 150svh;
   --tech-entry-distance: 147svh;
   --tech-stop-distance: 64svh;
+  --projects-entry-distance: 235svh;
+  --project-stop-distance: 111svh;
   --about-distance: calc(var(--descent-distance) + var(--chamber-distance));
   --inner-passage-distance: calc(var(--about-distance) + var(--exit-distance));
   --tech-distance: calc(var(--inner-passage-distance) + var(--tech-entry-distance));
-  min-height: calc(100svh + var(--tech-distance) + var(--tech-stop-distance) * var(--tech-intervals));
+  --tech-end-distance: calc(var(--tech-distance) + var(--tech-stop-distance) * var(--tech-intervals));
+  --projects-distance: calc(var(--tech-end-distance) + var(--projects-entry-distance));
+  min-height: calc(100svh + var(--projects-distance) + var(--project-stop-distance) * var(--project-intervals));
   position: relative;
   --edge: clamp(22px, 4.4vw, 80px);
   --frame: clamp(10px, 1.55vw, 28px);
@@ -272,7 +276,7 @@ button { cursor: pointer; }
 .pyramid-interior { display: block; visibility: hidden; }
 .passage-exit { visibility: hidden; }
 [data-interior="fallback"]:is([data-phase="turn-forward"], [data-phase="second-entrance"], [data-phase="inner-passage"],
-  [data-phase="third-entrance"], [data-phase="tech-room"]) .passage-exit {
+  [data-phase="third-entrance"], [data-phase="tech-room"], [data-phase="tech-exit"], [data-phase="project-hall"]) .passage-exit {
   visibility: visible;
 }
 [data-interior="ready"] .passage-camera { visibility: hidden; }
@@ -532,12 +536,13 @@ button { cursor: pointer; }
 .meter-track { display: block; position: relative; width: clamp(19px, 4vw, 73px); height: 1px; background: #f8ebd35c; }
 .meter-track i { display: block; width: 100%; height: 1px; transform-origin: left; background: #ffe1b0; }
 .entrance-anchor, .about-anchor, .second-entrance-anchor,
-.inner-passage-anchor, .tech-stop-anchor { position: absolute; pointer-events: none; }
+.inner-passage-anchor, .tech-stop-anchor, .project-stop-anchor { position: absolute; pointer-events: none; }
 .entrance-anchor { top: var(--descent-distance); }
 .about-anchor { top: var(--about-distance); }
 .second-entrance-anchor { top: calc(var(--about-distance) + var(--exit-distance) * .55); }
 .inner-passage-anchor { top: var(--inner-passage-distance); }
 .tech-stop-anchor { top: calc(var(--tech-distance) + var(--tech-stop-distance) * var(--tech-stop)); }
+.project-stop-anchor { top: calc(var(--projects-distance) + var(--project-stop-distance) * var(--project-stop)); }
 
 .camel-loader {
   z-index: 10;
@@ -557,6 +562,8 @@ button { cursor: pointer; }
     --exit-distance: 130svh;
     --tech-entry-distance: 135svh;
     --tech-stop-distance: 57svh;
+    --projects-entry-distance: 218svh;
+    --project-stop-distance: 98svh;
   }
   .hero-name { --name-size: clamp(84px, 23vw, 144px); }
   .storm-grains-near { display: none; }
