@@ -18,7 +18,7 @@ import {
 } from "./certifications";
 import { positionCertificationCamera } from "./pyramid-certification-camera";
 import { buildCertificationRoom } from "./pyramid-certification-room";
-import { contactDistance, contactExit, contactReveal } from "./contact";
+import { contactArtwork, contactDistance, contactExit, contactPortraitArtwork, contactPortraitMedia, contactReveal, contactWideMedia } from "./contact";
 import { positionContactCamera } from "./pyramid-contact-camera";
 import { buildContactRoom } from "./pyramid-contact-room";
 
@@ -236,7 +236,7 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     }, () => {});
   }
   const requestedGalleryArt = new Set<string>();
-  loadRoomArt("/scene/contact-exit.webp", contactRoom.setArt);
+  const requestedContactArt = new Set<string>();
 
   function resize(width: number, height: number) {
     camera.aspect = width / height;
@@ -273,9 +273,17 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     certifications.style.setProperty("--gallery-height", `${galleryOpening.height * galleryScale}px`);
     galleryProjection.measure(width, height, 0, camera.fov);
     const exitScale = height / (2 * contactDistance(camera.aspect, camera.fov) * Math.tan(camera.fov * Math.PI / 360));
-    contact.style.setProperty("--exit-width", `${contactExit.width * exitScale}px`);
+    const portraitExit = window.matchMedia(contactPortraitMedia).matches;
+    const wideExit = window.matchMedia(contactWideMedia).matches;
+    const exitArt = portraitExit ? contactPortraitArtwork : contactArtwork;
+    contactOpening.width = wideExit ? contactExit.width : Math.min(contactExit.width, width * 1.015 / exitScale);
+    contactRoom.setFraming(portraitExit, contactOpening.width);
+    if (!requestedContactArt.has(exitArt)) {
+      requestedContactArt.add(exitArt);
+      loadRoomArt(exitArt, (artwork) => contactRoom.setArt(artwork, portraitExit));
+    }
+    contact.style.setProperty("--exit-width", `${contactOpening.width * exitScale}px`);
     contact.style.setProperty("--exit-height", `${contactExit.height * exitScale}px`);
-    contact.style.setProperty("--exit-narrow-width", `${Math.min(width * .85, 465)}px`);
     contactProjection.measure(width, height, 0, camera.fov);
     contactRoom.setPortraitLighting(width <= 700 && width <= height);
     lastRendered = -1;

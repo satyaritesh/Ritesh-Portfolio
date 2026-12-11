@@ -65,11 +65,35 @@ export function buildContactRoom(surfaces: { floor: Material; side: Material; ce
   floorReflection.visible = false;
   lighting.add(lantern, sunlight, floorReflection);
 
-  function setArt(artwork: Texture) {
+  let wideArt: Texture | undefined;
+  let portraitArt: Texture | undefined;
+  let portrait = false;
+
+  function applyArt() {
+    const artwork = portrait ? portraitArt : wideArt;
+    if (!artwork || backdrop.map === artwork) return;
     backdrop.map = artwork;
     backdrop.color.set("#f0d4a7");
     backdrop.needsUpdate = true;
-    braziers.mesh.visible = true;
+  }
+
+  function setArt(artwork: Texture, forPortrait: boolean) {
+    if (forPortrait) {
+      // Keep the plaques and scarab in frame, using less of the long foreground floor.
+      artwork.repeat.y = .72;
+      artwork.offset.y = .20;
+      portraitArt = artwork;
+    } else wideArt = artwork;
+    applyArt();
+    braziers.mesh.visible = !portrait && Boolean(wideArt);
+  }
+
+  function setFraming(forPortrait: boolean, artworkWidth: number) {
+    portrait = forPortrait;
+    exit.scale.x = artworkWidth / width;
+    braziers.mesh.scale.x = exit.scale.x;
+    braziers.mesh.visible = !portrait && Boolean(wideArt);
+    applyArt();
   }
 
   function flicker(time: number) {
@@ -89,5 +113,5 @@ export function buildContactRoom(surfaces: { floor: Material; side: Material; ce
     braziers.dispose();
   }
 
-  return { room, lighting, setArt, flicker, setPortraitLighting, dispose };
+  return { room, lighting, setArt, setFraming, flicker, setPortraitLighting, dispose };
 }

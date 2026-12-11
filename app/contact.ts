@@ -1,12 +1,14 @@
-const mailbox = "satyariteshb";
-const mailDomain = "gmail.com";
-
 export const contactLinks = [
-  { label: "GitHub", href: "https://github.com/satyaritesh", emblem: "github", external: true },
-  { label: "LinkedIn", href: "https://linkedin.com/in/ritesh-naidu-6542b6291", emblem: "linkedin", external: true },
-  { label: "Email me", href: `mailto:${mailbox}@${mailDomain}`, detail: [`${mailbox}@`, mailDomain], external: false },
-  { label: "Résumé", href: "/Satya_Ritesh_Bommisetty_Software_Engineering_Intern_Resume.pdf", detail: ["PDF"], external: true },
+  { label: "GitHub", href: "https://github.com/satyaritesh", emblem: "github" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/satyaritesh", emblem: "linkedin" },
+  { label: "Résumé", href: "/Satya_Ritesh_Bommisetty_Software_Engineering_Intern_Resume.pdf" },
 ] as const;
+
+export const contactFieldLimits = { name: 100, email: 254, company: 120, subject: 150, message: 4000 } as const;
+export const contactArtwork = "/scene/contact-message-exit.webp";
+export const contactPortraitArtwork = "/scene/contact-message-exit-portrait.webp";
+export const contactPortraitMedia = "(orientation: portrait)";
+export const contactWideMedia = "(min-width: 850px) and (min-height: 590px) and (min-aspect-ratio: 3/2)";
 
 export const contactReveal = .87;
 export const contactExit = { z: -58.30, width: 10.5, height: 5.91 };

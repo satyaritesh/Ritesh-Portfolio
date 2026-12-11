@@ -123,7 +123,6 @@ export function PyramidInterior({ enabled, animate, progress, onReady, aboutLayo
       contact.style.removeProperty("--wall-visibility");
       contact.style.removeProperty("--exit-width");
       contact.style.removeProperty("--exit-height");
-      contact.style.removeProperty("--exit-narrow-width");
       onReady(false);
     };
   }, [aboutLayout, certificationLayout, contactLayout, enabled, experienceLayout, onReady, progress, projectLayout]);
