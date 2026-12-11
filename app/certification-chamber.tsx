@@ -1,12 +1,13 @@
 import type { Ref } from "react";
-import { certificates } from "./certifications";
+import { certificates, certificationGalleryArt, certificationMobileArt, certificationMobileMedia } from "./certifications";
 
 export function CertificationChamber({ active, wallRef }: { active: boolean; wallRef: Ref<HTMLDivElement> }) {
   return (
     <section className="certification-chamber absolute inset-0" inert={!active} aria-labelledby="certification-title">
-      <div className="certification-backdrop absolute inset-0" aria-hidden="true">
-        <img src="/scene/certifications-gallery.webp" alt="" className="size-full object-cover" loading="lazy" />
-      </div>
+      <picture className="certification-backdrop absolute inset-0" aria-hidden="true">
+        <source media={certificationMobileMedia} srcSet={certificationMobileArt} />
+        <img src={certificationGalleryArt} alt="" className="size-full object-cover" loading="lazy" />
+      </picture>
       <div className="certification-wall" ref={wallRef}>
         <h2 id="certification-title" className="certification-title"><span className="sr-only">Certifications</span></h2>
         <ul className="certificate-list">

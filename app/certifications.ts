@@ -1,5 +1,9 @@
 const directory = "/scene/certifications";
 
+export const certificationGalleryArt = "/scene/certifications-gallery.webp";
+export const certificationMobileArt = "/scene/certifications-gallery-mobile.webp";
+export const certificationMobileMedia = "(max-width: 700px) and (orientation: portrait)";
+
 export const certificates = [
   {
     id: "oracle-java",

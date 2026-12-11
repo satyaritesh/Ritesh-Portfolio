@@ -13,7 +13,9 @@ import { getProjectStop, projects, tombFrameOpening, tombOffset, tombRevealProgr
 import { buildExperienceRoom } from "./pyramid-experience-room";
 import { positionExperienceCamera } from "./pyramid-experience-camera";
 import { experienceReveal, experienceWall, experienceWallDistance } from "./experience";
-import { certificationGallery, certificationReveal, certificationView } from "./certifications";
+import {
+  certificationGallery, certificationGalleryArt, certificationMobileArt, certificationMobileMedia, certificationReveal, certificationView,
+} from "./certifications";
 import { positionCertificationCamera } from "./pyramid-certification-camera";
 import { buildCertificationRoom } from "./pyramid-certification-room";
 import { contactDistance, contactExit, contactReveal } from "./contact";
@@ -233,7 +235,7 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
       setArt(artwork);
     }, () => {});
   }
-  loadRoomArt("/scene/certifications-gallery.webp", certificationRoom.setArt);
+  const requestedGalleryArt = new Set<string>();
   loadRoomArt("/scene/contact-exit.webp", contactRoom.setArt);
 
   function resize(width: number, height: number) {
@@ -255,11 +257,18 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     experience.style.setProperty("--inscription-height", `${experienceOpening.height * height / viewHeight}px`);
     experienceProjection.measure(width, height, 0, camera.fov);
     experienceRoom.resize(compact, viewWidth);
+    const mobileGallery = window.matchMedia(certificationMobileMedia).matches;
+    const galleryArt = mobileGallery ? certificationMobileArt : certificationGalleryArt;
+    certificationRoom.setMobile(mobileGallery);
+    if (!requestedGalleryArt.has(galleryArt)) {
+      requestedGalleryArt.add(galleryArt);
+      loadRoomArt(galleryArt, (artwork) => certificationRoom.setArt(artwork, mobileGallery));
+    }
     const galleryView = certificationView(camera.aspect, camera.fov);
     const galleryScale = height / galleryView.viewHeight;
     galleryOpening.width = galleryView.compact ? Math.min(5.2, width * .88 / galleryScale) : gallery.width;
-    galleryOpening.height = galleryView.compact ? 3.56 : gallery.height;
-    galleryOpening.centerY = galleryView.compact ? experienceWall.baseY + gallery.height * .443 : galleryCenterY;
+    galleryOpening.height = galleryView.compact ? (mobileGallery ? 3.17 : 3.56) : gallery.height;
+    galleryOpening.centerY = galleryView.compact ? experienceWall.baseY + gallery.height * (mobileGallery ? .453 : .443) : galleryCenterY;
     certifications.style.setProperty("--gallery-width", `${galleryOpening.width * galleryScale}px`);
     certifications.style.setProperty("--gallery-height", `${galleryOpening.height * galleryScale}px`);
     galleryProjection.measure(width, height, 0, camera.fov);

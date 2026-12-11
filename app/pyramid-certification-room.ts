@@ -79,12 +79,29 @@ export function buildCertificationRoom(surfaces: { floor: Material; side: Materi
   sconce.group.position.y = baseY;
   lighting.add(sconce.group);
 
-  function setArt(artwork: Texture) {
+  let desktopArt: Texture | undefined;
+  let mobileArt: Texture | undefined;
+  let mobile = false;
+
+  function applyArt() {
+    const artwork = mobile ? mobileArt : desktopArt;
+    if (!artwork || backing.map === artwork) return;
     backing.map = artwork;
     backing.color.set("#ecd2b0");
     backing.needsUpdate = true;
     wall.visible = true;
     braziers.mesh.visible = true;
+  }
+
+  function setArt(artwork: Texture, forMobile: boolean) {
+    if (forMobile) mobileArt = artwork;
+    else desktopArt = artwork;
+    applyArt();
+  }
+
+  function setMobile(forMobile: boolean) {
+    mobile = forMobile;
+    applyArt();
   }
 
   function flicker(time: number) {
@@ -100,5 +117,5 @@ export function buildCertificationRoom(surfaces: { floor: Material; side: Materi
     braziers.dispose();
   }
 
-  return { room, lighting, setArt, flicker, dispose };
+  return { room, lighting, setArt, setMobile, flicker, dispose };
 }

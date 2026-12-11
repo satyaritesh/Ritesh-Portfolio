@@ -137,4 +137,83 @@
   .certificate-action { font-size: clamp(9px, 1.85cqh, 12px); }
 }
 
+@media (max-width: 700px) and (orientation: portrait) {
+  .certification-chamber .certification-wall {
+    --chain-gap: clamp(12px, 4cqh, 24px);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+    gap: calc(var(--chain-gap) + 7px);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .certification-chamber .certificate-list {
+    position: relative;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: var(--chain-gap);
+    width: min(100%, 350px);
+    margin-inline: auto;
+  }
+
+  .certificate-list::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--chain-gap) - 4px) 6% auto;
+    height: 5px;
+    border-radius: 2px;
+    background: linear-gradient(#a16b36, #edbb75 32%, #966034 62%, #49260f);
+    box-shadow: 0 2px 3px #190b06;
+  }
+
+  .certificate-entry {
+    position: relative;
+    border: 1px solid #ce995c;
+    background: radial-gradient(ellipse at 40% 0, #60351de8, #29130cee 82%), url("/scene/pyramid-masonry.webp") center / 180px;
+    box-shadow: inset 0 0 0 2px #673e22, inset 0 0 0 3px #c9904b85, 0 5px 10px #180b06c4;
+  }
+
+  .certificate-entry::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    inset-inline: 14%;
+    height: var(--chain-gap);
+    --chain-link: radial-gradient(ellipse, #512b13 25%, #e1a85c 38%, #ad733b 56%, transparent 69%);
+    background: var(--chain-link) left top / 6px 5px repeat-y, var(--chain-link) right top / 6px 5px repeat-y;
+    filter: drop-shadow(1px 1px 1px #1e0d06);
+  }
+
+  .certificate-entry::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    pointer-events: none;
+    background: linear-gradient(135deg, #f7c989 0 45%, transparent 46%) left top / 7px 7px no-repeat,
+      linear-gradient(315deg, #f7c989 0 45%, transparent 46%) right bottom / 7px 7px no-repeat;
+  }
+
+  .certification-chamber .certificate-link {
+    grid-template: minmax(0, 1fr) / minmax(0, .88fr) minmax(0, 1fr);
+    padding: clamp(6px, 2.4cqw, 10px);
+    height: 100%;
+    gap: clamp(7px, 3cqw, 13px);
+    border: 0;
+  }
+
+  .certification-chamber .certificate-paper {
+    align-self: stretch;
+    min-height: 0;
+    height: auto;
+    aspect-ratio: auto;
+    border-color: #ad714093;
+  }
+
+  .certification-chamber .certificate-caption { gap: 3px; }
+  .certification-chamber .certificate-name { font-size: clamp(13px, 3.35cqh, 19px); }
+  .certification-chamber .certificate-issuer { font-size: clamp(8px, 1.65cqh, 10px); }
+  .certification-chamber .certificate-action { font-size: clamp(9px, 1.7cqh, 11px); }
+}
+
 @media (prefers-reduced-motion: reduce) { .certificate-paper img { transition: none; } }
