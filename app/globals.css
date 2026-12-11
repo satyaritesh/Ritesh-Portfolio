@@ -45,6 +45,9 @@ button { cursor: pointer; }
   background: #16100d;
   color: var(--paper);
 }
+.portfolio-reading { display: none; }
+.portfolio-reading:is(:target, :has(:target)) { display: block; }
+.portfolio-reading:is(:target, :has(:target)) ~ :is(.journey, .portfolio-text-link) { display: none; }
 
 .journey {
   --stage-height: 100vh;

@@ -4,6 +4,9 @@ const config: NextConfig = {
   devIndicators: false,
   turbopack: { root: __dirname },
   outputFileTracingRoot: __dirname,
+  async redirects() {
+    return [{ source: "/portfolio", destination: "/", permanent: true }];
+  },
   async headers() {
     return [{
       source: "/scene/:path*",

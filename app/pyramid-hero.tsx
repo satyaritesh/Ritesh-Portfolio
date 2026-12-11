@@ -227,15 +227,27 @@ export function PyramidHero() {
       queueScroll();
     };
     const observer = new ResizeObserver(measureChapters);
+    const returnFromReading = ({ oldURL }: HashChangeEvent) => {
+      const previous = document.getElementById(new URL(oldURL).hash.slice(1));
+      if (!previous?.closest(".portfolio-reading")) return;
+
+      // The journey has no layout while the reading view is open.
+      const anchor = document.getElementById(window.location.hash.slice(1));
+      if (!anchor || !surface.contains(anchor)) return;
+      anchor.scrollIntoView({ behavior: "instant" });
+      measureChapters();
+    };
     observer.observe(surface);
     window.addEventListener("resize", measureChapters);
     window.addEventListener("scroll", queueScroll, { passive: true });
+    window.addEventListener("hashchange", returnFromReading);
     measureChapters();
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("resize", measureChapters);
       window.removeEventListener("scroll", queueScroll);
+      window.removeEventListener("hashchange", returnFromReading);
     };
   }, [syncJourney]);
 

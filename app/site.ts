@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 export const siteUrl = "https://ritesh-bommisetty.vercel.app";
 export const fullName = "Satya Ritesh Bommisetty";
-export const portfolioPath = "/portfolio";
 export const heroArtwork = "/scene/golden-dunes-wide-1672.webp";
 export const heroArtworkAlt = "A pyramid rising above golden dunes in Giza";
 

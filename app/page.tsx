@@ -1,8 +1,9 @@
-import Link from "next/link";
 import { PyramidHero } from "./pyramid-hero";
+import { PortfolioReading, portfolioReadingId } from "./portfolio-reading";
+import { projects } from "./projects";
 import { JsonLd, personId, websiteId } from "./structured-data";
 import { contactLinks } from "./contact";
-import { fullName, pageMetadata, portfolioPath, siteUrl } from "./site";
+import { fullName, pageMetadata, siteUrl } from "./site";
 
 export const metadata = pageMetadata(
   "/",
@@ -33,11 +34,29 @@ export default function Page() {
             inLanguage: "en",
             author: { "@id": personId },
           },
+          ...projects.map((project) => {
+            const url = new URL(`/#${project.id}`, siteUrl).href;
+            return {
+              "@type": "SoftwareSourceCode",
+              "@id": url,
+              name: project.title,
+              description: project.description,
+              url,
+              codeRepository: project.links.filter(({ href }) => href.startsWith("https://github.com/")).map(({ href }) => href),
+              image: new URL(`/scene/projectScreenshots/${project.screenshot}.webp`, siteUrl).href,
+              author: { "@id": personId },
+              isPartOf: { "@id": websiteId },
+            };
+          }),
         ],
       }} />
-      <Link href={portfolioPath} prefetch={false} className="portfolio-text-link">Read the text portfolio</Link>
+      <PortfolioReading />
+      <a className="portfolio-text-link" href={`#${portfolioReadingId}`}>Read the text portfolio</a>
       <noscript>
-        <style>{".journey { display: none } .portfolio-text-link { position: static; clip-path: none; inline-size: auto; block-size: auto; padding: 1rem; display: inline-block }"}</style>
+        <style>{`
+          .portfolio-reading { display: block }
+          .journey, .portfolio-text-link, .portfolio-cinematic-link { display: none }
+        `}</style>
       </noscript>
       <PyramidHero />
     </>
