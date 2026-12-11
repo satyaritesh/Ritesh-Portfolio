@@ -39,7 +39,8 @@ export function buildExperienceRoom(
   const stairWallStart = startZ + .16;
   block(.26, wallHeight, stairWallStart - back, -1.98, wallHeight / 2, (stairWallStart + back) / 2, surfaces.side);
   block(.26, 4.77, startZ - landingStart + .22, 1.99, 2.385, (startZ + landingStart) / 2, surfaces.side);
-  block(roomWidth, height, .28, roomCenterX, baseY + height / 2, back, surfaces.side);
+  const chamberEnd = 1.98;
+  block(x - chamberEnd, height, .28, (x + chamberEnd) / 2, baseY + height / 2, back, surfaces.side);
   block(x - 1.92, height, .23, (x + 1.92) / 2, baseY + height / 2, landingStart, surfaces.side);
   block(.28, height, width + .3, x + .14, baseY + height / 2, z, surfaces.side);
 

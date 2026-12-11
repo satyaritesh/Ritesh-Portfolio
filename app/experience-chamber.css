@@ -5,6 +5,7 @@
 }
 
 [data-phase="experience"] .experience-chamber { visibility: visible; }
+[data-phase="experience-exit"][data-interior="ready"] .experience-chamber { visibility: visible; }
 [data-interior="ready"] .experience-backdrop { display: none; }
 
 .experience-inscription {
@@ -21,7 +22,7 @@
   text-shadow: 0 -1px .4px #2a1208, 0 1px .25px #b17a48, 0 2px 3px #211008;
 }
 
-[data-phase="experience"][data-interior="ready"] .experience-inscription {
+[data-interior="ready"] .experience-inscription {
   visibility: var(--wall-visibility, hidden);
   transform: var(--wall-projection, none);
   transform-origin: 0 0;

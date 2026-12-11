@@ -58,7 +58,9 @@
 [data-interior="fallback"]:is([data-phase="turn-forward"], [data-phase="second-entrance"], [data-phase="inner-passage"],
   [data-phase="third-entrance"], [data-phase="tech-room"], [data-phase="tech-stack"],
   [data-phase="tech-exit"], [data-phase="project-hall"], [data-phase="projects"], [data-phase="tomb-exit"],
-  [data-phase="experience-stairs"], [data-phase="experience-turn"], [data-phase="experience"]) .about-chamber {
+  [data-phase="experience-stairs"], [data-phase="experience-turn"], [data-phase="experience"],
+  [data-phase="experience-exit"], [data-phase="certification-passage"], [data-phase="certification-turn"],
+  [data-phase="certifications"]) .about-chamber {
   visibility: hidden;
 }
 

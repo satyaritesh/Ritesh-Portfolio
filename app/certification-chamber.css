@@ -1,0 +1,137 @@
+.certification-chamber { visibility: hidden; pointer-events: none; }
+[data-phase="certifications"] .certification-chamber { visibility: visible; }
+[data-interior="ready"] .certification-backdrop { display: none; }
+.certification-backdrop { background: #2c180e; }
+.certification-backdrop::after { content: ""; position: absolute; inset: 0; background: #190d084a; }
+
+.certification-wall {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--gallery-width, min(940px, calc(100% - 2 * var(--edge))));
+  height: var(--gallery-height, min(570px, 76svh));
+  color: #f6d9ac;
+  text-shadow: 0 2px 4px #1d0d05;
+  container-type: size;
+}
+
+[data-interior="ready"] .certification-wall {
+  visibility: var(--wall-visibility, hidden);
+  transform: var(--wall-projection, none);
+  transform-origin: 0 0;
+}
+
+.certification-title {
+  margin: 0;
+  text-align: center;
+  font: 400 clamp(29px, 4.3cqh, 53px) / 1 var(--display);
+  color: #ffdda0;
+}
+
+.certificate-list { list-style: none; margin: 0; padding: 0; }
+.certificate-link { display: block; height: 100%; color: inherit; text-decoration: none; }
+[data-phase="certifications"] .certificate-link { pointer-events: auto; }
+
+.certificate-paper {
+  display: block;
+  height: 100%;
+  background: radial-gradient(ellipse at top, #624024, #322013);
+}
+
+.certificate-paper img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: sepia(.12) brightness(.92);
+  transition: filter .2s ease;
+}
+
+.certificate-link:is(:hover, :focus-visible) img { filter: brightness(1.025); }
+.certificate-link:focus-visible { outline: 2px solid #ffe2a8; outline-offset: 3px; }
+.certificate-caption { display: grid; justify-items: center; gap: 4px; }
+.certificate-issuer {
+  color: #ffdfab;
+  font: 600 clamp(8px, 1.42cqh, 13px) / 1.2 var(--body);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.certificate-name { font: 400 clamp(13px, 2.65cqh, 23px) / 1.04 var(--display); }
+.certificate-action { color: #f5c486; font: 600 clamp(9px, 1.45cqh, 12px) / 1.2 var(--body); }
+.certificate-link:is(:hover, :focus-visible) .certificate-action { text-decoration: underline; text-underline-offset: 3px; }
+
+[data-interior="fallback"] .certification-wall {
+  display: grid;
+  align-content: center;
+  gap: clamp(12px, 4cqh, 30px);
+  padding: clamp(10px, 3svh, 26px);
+  border: 1px solid #c38a4d;
+  background: radial-gradient(ellipse at 48% 0%, #532a16f5, #21110af8 78%);
+  box-shadow: inset 0 0 24px #110a06, 0 6px 32px #140b078c;
+}
+
+[data-interior="fallback"] .certificate-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 2vw, 20px);
+}
+[data-interior="fallback"] .certificate-paper { height: min(31cqh, 100%); aspect-ratio: 4/3; margin: 0 auto 10px; border: 1px solid #a66a34; }
+[data-interior="fallback"] .certificate-caption { text-align: center; }
+
+@media (min-aspect-ratio: 6/5) {
+  [data-interior="ready"] .certification-title {
+    position: absolute;
+    inset: 27.3% 0 auto;
+    font-size: clamp(20px, 4.4cqh, 48px);
+  }
+  [data-interior="ready"] .certificate-list { position: absolute; inset: 41.6% 0 39.4%; }
+  [data-interior="ready"] .certificate-entry {
+    position: absolute;
+    top: 0;
+    left: 22.45%;
+    height: 100%;
+    width: 16.32%;
+  }
+  [data-interior="ready"] .certificate-entry:nth-child(2) { left: 41.96%; }
+  [data-interior="ready"] .certificate-entry:nth-child(3) { left: 61.36%; }
+  [data-interior="ready"] .certificate-caption {
+    position: absolute;
+    inset: calc(100% + clamp(12px, 2.6cqh, 25px)) -10% auto;
+    text-align: center;
+  }
+}
+
+@media (aspect-ratio < 6/5) {
+  .certification-chamber .certification-wall {
+    display: grid;
+    align-content: center;
+    gap: clamp(8px, 2.8cqh, 24px);
+    padding: clamp(8px, 2.7cqw, 18px);
+    background: radial-gradient(ellipse at 50% 12%, #4d2915f5, #26130cf5 82%);
+    border: 1px solid #b57a43;
+    box-shadow: inset 0 0 0 3px #32170ed6, inset 0 0 26px #180c08;
+  }
+  .certification-chamber .certificate-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(6px, 1.8cqh, 14px); }
+  .certificate-link {
+    display: grid;
+    grid-template-columns: minmax(0, min(38%, 20cqh)) minmax(0, 1fr);
+    align-items: center;
+    height: auto;
+    gap: clamp(7px, 3cqw, 20px);
+    padding: clamp(4px, 1cqh, 9px);
+    border-block-start: 1px solid #bb87505e;
+  }
+  .certification-chamber .certificate-paper {
+    height: auto;
+    width: 100%;
+    aspect-ratio: 650 / 503;
+    margin: 0;
+    border: 1px solid #ad7140;
+  }
+  .certification-chamber .certificate-caption { justify-items: start; text-align: start; }
+  .certificate-name { font-size: clamp(15px, 3.1cqh, 24px); }
+  .certificate-issuer { font-size: clamp(8px, 1.9cqh, 13px); }
+  .certificate-action { font-size: clamp(9px, 1.85cqh, 12px); }
+}
+
+@media (prefers-reduced-motion: reduce) { .certificate-paper img { transition: none; } }

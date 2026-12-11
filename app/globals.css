@@ -35,6 +35,7 @@ button { cursor: pointer; }
   --projects-entry-distance: 235svh;
   --project-stop-distance: 111svh;
   --experience-entry-distance: 238svh;
+  --certification-entry-distance: 220svh;
   --about-distance: calc(var(--descent-distance) + var(--chamber-distance));
   --inner-passage-distance: calc(var(--about-distance) + var(--exit-distance));
   --tech-distance: calc(var(--inner-passage-distance) + var(--tech-entry-distance));
@@ -42,7 +43,8 @@ button { cursor: pointer; }
   --projects-distance: calc(var(--tech-end-distance) + var(--projects-entry-distance));
   --project-end-distance: calc(var(--projects-distance) + var(--project-stop-distance) * var(--project-intervals));
   --experience-distance: calc(var(--project-end-distance) + var(--experience-entry-distance));
-  min-height: calc(100svh + var(--experience-distance));
+  --certification-distance: calc(var(--experience-distance) + var(--certification-entry-distance));
+  min-height: calc(100svh + var(--certification-distance));
   position: relative;
   --edge: clamp(22px, 4.4vw, 80px);
   --frame: clamp(10px, 1.55vw, 28px);
@@ -280,7 +282,8 @@ button { cursor: pointer; }
 .passage-exit { visibility: hidden; }
 [data-interior="fallback"]:is([data-phase="turn-forward"], [data-phase="second-entrance"], [data-phase="inner-passage"],
   [data-phase="third-entrance"], [data-phase="tech-room"], [data-phase="tech-exit"], [data-phase="project-hall"],
-  [data-phase="tomb-exit"], [data-phase="experience-stairs"], [data-phase="experience-turn"]) .passage-exit {
+  [data-phase="tomb-exit"], [data-phase="experience-stairs"], [data-phase="experience-turn"],
+  [data-phase="experience-exit"], [data-phase="certification-passage"], [data-phase="certification-turn"]) .passage-exit {
   visibility: visible;
 }
 [data-interior="ready"] .passage-camera { visibility: hidden; }
@@ -342,7 +345,8 @@ button { cursor: pointer; }
 .storm-clouds { --scroll-animation: journey-storm-drift; }
 .exterior-actions { --scroll-animation: journey-exterior-actions; }
 .entrance-actions { --scroll-animation: journey-entrance-actions; opacity: 0; }
-.entrance-prompt { --scroll-animation: journey-dismiss-entrance; }
+.entrance-prompt { --scroll-animation: journey-dismiss-entrance; pointer-events: none; }
+[data-phase="entrance"] .entrance-actions a { pointer-events: auto; }
 .meter-track i { --scroll-animation: journey-meter; transform: scaleX(0); }
 
 [data-still="false"] [data-scroll-layer] {
@@ -540,7 +544,7 @@ button { cursor: pointer; }
 .meter-track { display: block; position: relative; width: clamp(19px, 4vw, 73px); height: 1px; background: #f8ebd35c; }
 .meter-track i { display: block; width: 100%; height: 1px; transform-origin: left; background: #ffe1b0; }
 .entrance-anchor, .about-anchor, .second-entrance-anchor,
-.inner-passage-anchor, .tech-stop-anchor, .project-stop-anchor, .experience-anchor { position: absolute; pointer-events: none; }
+.inner-passage-anchor, .tech-stop-anchor, .project-stop-anchor, .experience-anchor, .certification-anchor { position: absolute; pointer-events: none; }
 .entrance-anchor { top: var(--descent-distance); }
 .about-anchor { top: var(--about-distance); }
 .second-entrance-anchor { top: calc(var(--about-distance) + var(--exit-distance) * .55); }
@@ -548,6 +552,7 @@ button { cursor: pointer; }
 .tech-stop-anchor { top: calc(var(--tech-distance) + var(--tech-stop-distance) * var(--tech-stop)); }
 .project-stop-anchor { top: calc(var(--projects-distance) + var(--project-stop-distance) * var(--project-stop)); }
 .experience-anchor { top: var(--experience-distance); }
+.certification-anchor { top: var(--certification-distance); }
 
 .camel-loader {
   z-index: 10;
@@ -570,6 +575,7 @@ button { cursor: pointer; }
     --projects-entry-distance: 218svh;
     --project-stop-distance: 98svh;
     --experience-entry-distance: 212svh;
+    --certification-entry-distance: 202svh;
   }
   .hero-name { --name-size: clamp(84px, 23vw, 144px); }
   .storm-grains-near { display: none; }

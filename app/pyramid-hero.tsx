@@ -12,6 +12,8 @@ import { ProjectExhibit } from "./project-exhibit";
 import { getProjectStop, projects, projectStopId, tombRevealProgress } from "./projects";
 import { ExperienceChamber } from "./experience-chamber";
 import { experienceReveal } from "./experience";
+import { CertificationChamber } from "./certification-chamber";
+import { certificationReveal } from "./certifications";
 
 const widePhoto = "/scene/golden-dunes-wide-1672.webp";
 const wideSizes = "(min-aspect-ratio: 171/100) 100vw, 171svh";
@@ -33,7 +35,8 @@ const clampProgress = (value: number) => Math.max(0, Math.min(1, value));
 
 type JourneyPhase = "exterior" | "approach" | "crossing" | "wall" | "entrance" | "walk" | "turn" | "about"
   | "turn-forward" | "second-entrance" | "inner-passage" | "third-entrance" | "tech-room" | "tech-stack"
-  | "tech-exit" | "project-hall" | "projects" | "tomb-exit" | "experience-stairs" | "experience-turn" | "experience";
+  | "tech-exit" | "project-hall" | "projects" | "tomb-exit" | "experience-stairs" | "experience-turn" | "experience"
+  | "experience-exit" | "certification-passage" | "certification-turn" | "certifications";
 
 function Mark() {
   return <span className="pyramid-mark" aria-hidden="true"><i /><i /><i /></span>;
@@ -82,13 +85,15 @@ export function PyramidHero() {
   const techEndAnchor = useRef<HTMLDivElement>(null);
   const projectsAnchor = useRef<HTMLDivElement>(null);
   const projectEndAnchor = useRef<HTMLDivElement>(null);
+  const experienceAnchor = useRef<HTMLDivElement>(null);
   const aboutLayout = useRef<HTMLDivElement>(null);
   const projectLayout = useRef<HTMLDivElement>(null);
   const experienceLayout = useRef<HTMLDivElement>(null);
+  const certificationLayout = useRef<HTMLDivElement>(null);
   const exterior = useRef<HTMLImageElement>(null);
   const wallDetail = useRef<HTMLImageElement>(null);
   const passage = useRef<HTMLImageElement>(null);
-  const chapterStops = useRef({ entrance: .10, about: .19, innerPassage: .27, tech: .35, techEnd: .56, projects: .67, projectEnd: .88 });
+  const chapterStops = useRef({ entrance: .10, about: .19, innerPassage: .27, tech: .35, techEnd: .56, projects: .67, projectEnd: .79, experience: .90 });
   const fallbackAnimations = useRef<{ animation: Animation; interior: boolean }[]>([]);
   const phaseRef = useRef<JourneyPhase>("exterior");
   const techIndexRef = useRef(0);
@@ -108,7 +113,7 @@ export function PyramidHero() {
   const { scrollYProgress } = useScroll({ target: journey, offset: ["start start", "end end"] });
 
   const syncJourney = useCallback((progress: number) => {
-    const { entrance, about, innerPassage, tech, techEnd, projects: projectStart, projectEnd } = chapterStops.current;
+    const { entrance, about, innerPassage, tech, techEnd, projects: projectStart, projectEnd, experience } = chapterStops.current;
     const descent = clampProgress(progress / entrance);
     const interior = clampProgress((progress - entrance) / (about - entrance));
     const onward = clampProgress((progress - about) / (innerPassage - about));
@@ -116,8 +121,9 @@ export function PyramidHero() {
     const exhibit = clampProgress((progress - tech) / (techEnd - tech)) * (techGroups.length - 1);
     const projectArrival = clampProgress((progress - techEnd) / (projectStart - techEnd));
     const projectVisit = clampProgress((progress - projectStart) / (projectEnd - projectStart)) * (projects.length - 1);
-    const experienceWalk = clampProgress((progress - projectEnd) / (1 - projectEnd));
-    if (!still) interiorProgress.set(interior + onward + arrival + exhibit + projectArrival + projectVisit + experienceWalk);
+    const experienceWalk = clampProgress((progress - projectEnd) / (experience - projectEnd));
+    const certificationWalk = clampProgress((progress - experience) / (1 - experience));
+    if (!still) interiorProgress.set(interior + onward + arrival + exhibit + projectArrival + projectVisit + experienceWalk + certificationWalk);
     const nextIndex = Math.round(exhibit);
     if (nextIndex !== techIndexRef.current) {
       techIndexRef.current = nextIndex;
@@ -134,7 +140,11 @@ export function PyramidHero() {
     }
 
     let next: JourneyPhase = "exterior";
-    if (experienceWalk >= (still || !interiorReady ? .75 : experienceReveal)) next = "experience";
+    if (certificationWalk >= (still || !interiorReady ? .82 : certificationReveal)) next = "certifications";
+    else if (certificationWalk >= .62) next = "certification-turn";
+    else if (certificationWalk >= .35) next = "certification-passage";
+    else if (certificationWalk >= .19) next = "experience-exit";
+    else if (experienceWalk >= (still || !interiorReady ? .75 : experienceReveal)) next = "experience";
     else if (experienceWalk >= .80) next = "experience-turn";
     else if (experienceWalk >= .49) next = "experience-stairs";
     else if (experienceWalk >= .025) next = "tomb-exit";
@@ -173,12 +183,13 @@ export function PyramidHero() {
       const techEnd = techEndAnchor.current?.offsetTop ?? 0;
       const projects = projectsAnchor.current?.offsetTop ?? 0;
       const projectEnd = projectEndAnchor.current?.offsetTop ?? 0;
+      const experience = experienceAnchor.current?.offsetTop ?? 0;
       const end = surface.offsetHeight - document.documentElement.clientHeight;
       if (entrance > 0 && about > entrance && innerPassage > about && tech > innerPassage && techEnd > tech
-        && projects > techEnd && projectEnd > projects && end > projectEnd) {
+        && projects > techEnd && projectEnd > projects && experience > projectEnd && end > experience) {
         chapterStops.current = {
           entrance: entrance / end, about: about / end, innerPassage: innerPassage / end,
-          tech: tech / end, techEnd: techEnd / end, projects: projects / end, projectEnd: projectEnd / end,
+          tech: tech / end, techEnd: techEnd / end, projects: projects / end, projectEnd: projectEnd / end, experience: experience / end,
         };
       }
       syncJourney(scrollYProgress.get());
@@ -267,7 +278,7 @@ export function PyramidHero() {
           </div>
           <PyramidInterior enabled={!reduceMotion} animate={!loading && !still && (inside || phase === "wall")}
             progress={interiorProgress} onReady={setInteriorReady} aboutLayout={aboutLayout} projectLayout={projectLayout}
-            experienceLayout={experienceLayout} />
+            experienceLayout={experienceLayout} certificationLayout={certificationLayout} />
           <div className="passage-exit absolute inset-0">
             <img src="/scene/second-passage.webp" alt="" className="size-full object-cover" fetchPriority="low" />
           </div>
@@ -278,6 +289,7 @@ export function PyramidHero() {
         <ProjectExhibit active={phase === "projects"} details={phase === "projects" && projectStop.inspecting}
           index={projectStop.index} panelRef={projectLayout} />
         <ExperienceChamber active={phase === "experience"} wallRef={experienceLayout} />
+        <CertificationChamber active={phase === "certifications"} wallRef={certificationLayout} />
 
         {!still && (
           <div className="storm absolute inset-0" aria-hidden="true" data-scroll-layer>
@@ -328,7 +340,8 @@ export function PyramidHero() {
         </div>
 
         <div className="scene-meter micro-label" aria-hidden="true">
-          <span>{phase === "experience" || phase === "experience-turn" ? "Experience"
+          <span>{phase === "certifications" || phase === "certification-turn" ? "Certifications"
+            : phase === "experience" || phase === "experience-turn" ? "Experience"
             : phase === "projects" || phase === "project-hall" ? "Projects"
             : phase === "tech-stack" || phase === "tech-room" ? "Tech Stack" : phase === "about" ? "About"
             : phase === "entrance" ? "Entrance" : phase === "second-entrance" ? "Second entrance"
@@ -350,7 +363,8 @@ export function PyramidHero() {
           className="project-stop-anchor"
           style={{ "--project-stop": index } as CSSProperties} aria-hidden="true" />
       ))}
-      <div id="experience" className="experience-anchor" aria-hidden="true" />
+      <div ref={experienceAnchor} id="experience" className="experience-anchor" aria-hidden="true" />
+      <div id="certifications" className="certification-anchor" aria-hidden="true" />
       <CamelLoader loading={loading} still={still} />
     </main>
   );
