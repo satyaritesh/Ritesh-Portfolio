@@ -1,4 +1,5 @@
 import type { Ref } from "react";
+import { aboutParagraphs } from "./about-content";
 
 const technologies = ["React", "Next.js", "TypeScript", "JavaScript", "MongoDB", "Tailwind CSS"];
 const highlights = [
@@ -8,15 +9,16 @@ const highlights = [
   { number: "100", title: "Lighthouse scores", detail: "Performance and accessibility · Infinitus Fest" },
 ];
 
-export function AboutChamber({ active, layoutRef }: { active: boolean; layoutRef: Ref<HTMLDivElement> }) {
+export function AboutChamber({ active, prepared, layoutRef }: { active: boolean; prepared: boolean; layoutRef: Ref<HTMLDivElement> }) {
   return (
-    <section className="about-chamber absolute inset-0" inert={!active} aria-labelledby="about-title" data-scroll-layer="interior">
+    <section className="about-chamber absolute inset-0" inert={!active} aria-label="About" data-scroll-layer="interior">
       <div className="about-wall absolute inset-0" aria-hidden="true" data-scroll-layer="interior">
-        <img src="/scene/about-wall.webp" alt="" className="absolute inset-0 size-full object-cover" fetchPriority="low" />
+        {prepared && <img src="/scene/about-wall.webp" alt="" className="absolute inset-0 size-full object-cover" />}
       </div>
       <div className="about-wall-shade absolute inset-0" aria-hidden="true" />
 
       <div className="about-layout" ref={layoutRef} data-scroll-layer="interior">
+        {prepared && <>
         <div className="about-text">
           <header className="about-heading">
             <p className="about-kicker micro-label">About me</p>
@@ -26,8 +28,7 @@ export function AboutChamber({ active, layoutRef }: { active: boolean; layoutRef
             <p className="about-name">Satya Ritesh Bommisetty</p>
           </header>
           <div className="about-copy">
-            <p>I’m a full-stack developer studying Computer Science and Engineering at SRM University, AP. I build responsive web apps, APIs, and real-time systems.</p>
-            <p>My work includes the official Infinitus Fest website, Code Guru’s automated code evaluation, a real-time stock simulator, and a serverless AWS chatbot.</p>
+            {aboutParagraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
             <div className="about-tools">
               <p className="micro-label">Tech I work with</p>
               <ul aria-label="Technologies">
@@ -42,7 +43,7 @@ export function AboutChamber({ active, layoutRef }: { active: boolean; layoutRef
           </div>
         </div>
         <figure className="about-portrait">
-          <img src="/scene/ritesh-stone-relief.webp" alt="Satya Ritesh Bommisetty as a carved limestone portrait" fetchPriority="low" />
+          <img src="/scene/ritesh-stone-relief.webp" alt="Satya Ritesh Bommisetty as a carved limestone portrait" />
         </figure>
         <dl className="about-highlights" aria-label="Career highlights">
           {highlights.map(({ number, title, detail }) => (
@@ -53,6 +54,7 @@ export function AboutChamber({ active, layoutRef }: { active: boolean; layoutRef
             </div>
           ))}
         </dl>
+        </>}
       </div>
     </section>
   );

@@ -237,12 +237,18 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
   }
   const requestedGalleryArt = new Set<string>();
   const requestedContactArt = new Set<string>();
+  let bufferWidth = 0;
+  let bufferHeight = 0;
 
   function resize(width: number, height: number) {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35, 1750 / Math.max(width, height)));
-    renderer.setSize(width, height, false);
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.35, 1750 / Math.max(width, height));
+    if (width !== bufferWidth || height !== bufferHeight || pixelRatio !== renderer.getPixelRatio()) {
+      renderer.setDrawingBufferSize(width, height, pixelRatio);
+      bufferWidth = width;
+      bufferHeight = height;
+    }
     const focusX = camera.aspect < .8 ? -.38 : -.12;
     wallProjection.measure(width, height, focusX - inscriptionX, camera.fov);
     projectProjection.measure(width, height, 0, camera.fov);

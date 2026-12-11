@@ -31,14 +31,15 @@ function ContactEmblem({ brand }: { brand: "github" | "linkedin" }) {
   );
 }
 
-export function ContactChamber({ active, wallRef }: { active: boolean; wallRef: Ref<HTMLDivElement> }) {
+export function ContactChamber({ active, prepared, wallRef }: { active: boolean; prepared: boolean; wallRef: Ref<HTMLDivElement> }) {
   return (
-    <section className="contact-chamber absolute inset-0" inert={!active} aria-labelledby="contact-title">
-      <picture className="contact-backdrop absolute inset-0" aria-hidden="true">
+    <section className="contact-chamber absolute inset-0" inert={!active} aria-label="Contact">
+      {prepared && <picture className="contact-backdrop absolute inset-0">
         <source media={contactPortraitMedia} srcSet={contactPortraitArtwork} />
-        <img src={contactArtwork} alt="" className="size-full object-cover" loading="lazy" />
-      </picture>
+        <img src={contactArtwork} alt="" className="size-full object-cover" />
+      </picture>}
       <div className="contact-wall" ref={wallRef}>
+        {prepared && <>
         <h2 id="contact-title" className="contact-title"><span className="sr-only">Contact</span></h2>
         <div className="contact-controls">
           <ul className="contact-links">
@@ -55,6 +56,7 @@ export function ContactChamber({ active, wallRef }: { active: boolean; wallRef: 
           </ul>
           <ContactForm />
         </div>
+        </>}
       </div>
     </section>
   );

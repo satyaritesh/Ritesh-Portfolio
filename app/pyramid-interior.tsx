@@ -87,6 +87,7 @@ export function PyramidInterior({ enabled, animate, progress, onReady, aboutLayo
         if (!result) return;
         renderer = result;
         watcher.observe(element);
+        watcher.observe(wall);
         watcher.observe(exit);
         resize();
         renderer.render(progress.get());

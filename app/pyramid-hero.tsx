@@ -1,6 +1,6 @@
 "use client";
 
-import { useMotionValue, useMotionValueEvent, useScroll } from "framer-motion";
+import { useMotionValue } from "framer-motion";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type Ref } from "react";
 import { AboutChamber } from "./about-chamber";
 import { CamelLoader } from "./camel-loader";
@@ -16,13 +16,12 @@ import { CertificationChamber } from "./certification-chamber";
 import { certificationReveal } from "./certifications";
 import { ContactChamber } from "./contact-chamber";
 import { contactReveal } from "./contact";
+import { fullName, heroArtwork, heroArtworkAlt } from "./site";
 
-const widePhoto = "/scene/golden-dunes-wide-1672.webp";
 const wideSizes = "(min-aspect-ratio: 171/100) 100vw, 171dvh";
-const wideSet = `/scene/golden-dunes-wide-1024.webp 1024w, ${widePhoto} 1672w`;
+const wideSet = `/scene/golden-dunes-wide-1024.webp 1024w, ${heroArtwork} 1672w`;
 const portraitMedia = "(max-width: 700px) and (orientation: portrait)";
 const portraitSet = "/scene/golden-dunes-portrait-620.webp 620w, /scene/golden-dunes-portrait-941.webp 941w";
-const fullName = "Satya Ritesh Bommisetty";
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
 function watchMotionPreference(onChange: () => void) {
@@ -49,13 +48,14 @@ function Arrow({ up = false }: { up?: boolean }) {
   return <span className={up ? "arrow arrow-up" : "arrow"} aria-hidden="true" />;
 }
 
-const delay = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+const assetStage = { exterior: 0, descent: 1, about: 2, tech: 3, projects: 4, experience: 5, certifications: 6, contact: 7 } as const;
 
 function DesertPhoto({ imageRef }: { imageRef?: Ref<HTMLImageElement> }) {
   return (
     <picture>
       <source media={portraitMedia} sizes="max(100vw, 62dvh)" srcSet={portraitSet} />
-      <img ref={imageRef} src={widePhoto} srcSet={wideSet} sizes={wideSizes} alt=""
+      <img ref={imageRef} src={heroArtwork} srcSet={wideSet} sizes={wideSizes} alt={imageRef ? heroArtworkAlt : ""}
+        width={1672} height={941}
         fetchPriority={imageRef ? "high" : undefined} className="pyramid-photo absolute inset-0 block size-full" />
     </picture>
   );
@@ -70,10 +70,7 @@ function DesertWind() {
         <img src="/scene/golden-wind-slow.gif" alt="" className="size-full" />
       ) : (
         <video className="size-full" src="/scene/golden-wind-slow.mp4"
-          autoPlay loop muted playsInline disablePictureInPicture onError={() => setVideoFailed(true)}
-          onCanPlay={({ currentTarget }) => {
-            if (currentTarget.paused) void currentTarget.play().catch(() => setVideoFailed(true));
-          }} />
+          autoPlay loop muted playsInline disablePictureInPicture onError={() => setVideoFailed(true)} />
       )}
     </div>
   );
@@ -96,26 +93,26 @@ export function PyramidHero() {
   const certificationLayout = useRef<HTMLDivElement>(null);
   const contactLayout = useRef<HTMLDivElement>(null);
   const exterior = useRef<HTMLImageElement>(null);
-  const wallDetail = useRef<HTMLImageElement>(null);
-  const passage = useRef<HTMLImageElement>(null);
   const chapterStops = useRef({ entrance: .09, about: .17, innerPassage: .24, tech: .32, techEnd: .51, projects: .60, projectEnd: .72, experience: .82, certifications: .91 });
   const fallbackAnimations = useRef<{ animation: Animation; interior: boolean }[]>([]);
   const phaseRef = useRef<JourneyPhase>("exterior");
   const techIndexRef = useRef(0);
   const projectStopRef = useRef({ index: 0, inspecting: true });
+  const preparedRef = useRef<number>(assetStage.exterior);
   const [loading, setLoading] = useState(true);
   const [night, setNight] = useState(false);
   const [paused, setPaused] = useState(false);
   const [phase, setPhase] = useState<JourneyPhase>("exterior");
   const [techIndex, setTechIndex] = useState(0);
-  const [projectStop, setProjectStop] = useState(projectStopRef.current);
+  const [projectStop, setProjectStop] = useState({ index: 0, inspecting: true });
   const [interiorReady, setInteriorReady] = useState(false);
+  const [prepared, setPrepared] = useState<number>(assetStage.exterior);
   const interiorProgress = useMotionValue(0);
   const reduceMotion = useSyncExternalStore(watchMotionPreference, motionIsReduced, initialMotionPreference);
   const still = paused || reduceMotion;
   const inside = phase !== "exterior" && phase !== "approach" && phase !== "crossing" && phase !== "wall";
   const leaving = phase === "crossing" || phase === "wall" || inside;
-  const { scrollYProgress } = useScroll({ target: journey, offset: ["start start", "end end"] });
+  const scrollProgress = useRef(0);
 
   const syncJourney = useCallback((progress: number) => {
     const { entrance, about, innerPassage, tech, techEnd, projects: projectStart, projectEnd, experience, certifications } = chapterStops.current;
@@ -129,6 +126,19 @@ export function PyramidHero() {
     const experienceWalk = clampProgress((progress - projectEnd) / (experience - projectEnd));
     const certificationWalk = clampProgress((progress - experience) / (certifications - experience));
     const contactWalk = clampProgress((progress - certifications) / (1 - certifications));
+    // Begin loading each upcoming scene before its camera move. Keep visited scenes ready for backtracking.
+    const upcoming = contactWalk >= .08 ? assetStage.contact
+      : certificationWalk >= .08 ? assetStage.certifications
+      : experienceWalk >= .08 ? assetStage.experience
+      : projectArrival >= .08 ? assetStage.projects
+      : onward >= .30 ? assetStage.tech
+      : descent >= .48 ? assetStage.about
+      : descent >= .025 ? assetStage.descent
+      : assetStage.exterior;
+    if (upcoming > preparedRef.current) {
+      preparedRef.current = upcoming;
+      setPrepared(upcoming);
+    }
     if (!still) interiorProgress.set(interior + onward + arrival + exhibit + projectArrival + projectVisit + experienceWalk + certificationWalk + contactWalk);
     const nextIndex = Math.round(exhibit);
     if (nextIndex !== techIndexRef.current) {
@@ -179,13 +189,23 @@ export function PyramidHero() {
     setPhase(next);
   }, [interiorProgress, interiorReady, still]);
 
-  useMotionValueEvent(scrollYProgress, "change", syncJourney);
-
   useEffect(() => {
     const surface = journey.current;
     if (!surface) return;
 
+    let start = 0;
+    let end = 0;
+    let frame = 0;
+    const sampleScroll = () => {
+      frame = 0;
+      scrollProgress.current = end > 0 ? clampProgress((window.scrollY - start) / end) : 0;
+      syncJourney(scrollProgress.current);
+    };
+    const queueScroll = () => {
+      if (!frame) frame = requestAnimationFrame(sampleScroll);
+    };
     const measureChapters = () => {
+      start = surface.getBoundingClientRect().top + window.scrollY;
       const entrance = entranceAnchor.current?.offsetTop ?? 0;
       const about = aboutAnchor.current?.offsetTop ?? 0;
       const innerPassage = innerPassageAnchor.current?.offsetTop ?? 0;
@@ -195,7 +215,7 @@ export function PyramidHero() {
       const projectEnd = projectEndAnchor.current?.offsetTop ?? 0;
       const experience = experienceAnchor.current?.offsetTop ?? 0;
       const certifications = certificationAnchor.current?.offsetTop ?? 0;
-      const end = surface.offsetHeight - document.documentElement.clientHeight;
+      end = surface.offsetHeight - document.documentElement.clientHeight;
       if (entrance > 0 && about > entrance && innerPassage > about && tech > innerPassage && techEnd > tech
         && projects > techEnd && projectEnd > projects && experience > projectEnd && certifications > experience && end > certifications) {
         chapterStops.current = {
@@ -204,17 +224,20 @@ export function PyramidHero() {
           certifications: certifications / end,
         };
       }
-      syncJourney(scrollYProgress.get());
+      queueScroll();
     };
     const observer = new ResizeObserver(measureChapters);
     observer.observe(surface);
     window.addEventListener("resize", measureChapters);
+    window.addEventListener("scroll", queueScroll, { passive: true });
     measureChapters();
     return () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("resize", measureChapters);
+      window.removeEventListener("scroll", queueScroll);
     };
-  }, [scrollYProgress, syncJourney]);
+  }, [syncJourney]);
 
   useEffect(() => {
     const surface = journey.current;
@@ -224,30 +247,24 @@ export function PyramidHero() {
     fallbackAnimations.current = Array.from(layers).flatMap((layer) => (layer.getAnimations?.() ?? [])
       .filter((animation) => "animationName" in animation && String(animation.animationName).startsWith("journey-"))
       .map((animation) => ({ animation, interior: layer.getAttribute("data-scroll-layer") === "interior" })));
-    syncJourney(scrollYProgress.get());
+    syncJourney(scrollProgress.current);
     return () => { fallbackAnimations.current = []; };
-  }, [interiorReady, phase, scrollYProgress, still, syncJourney]);
+  }, [phase, prepared, still, syncJourney]);
 
   useEffect(() => {
     let active = true;
-
-    async function reveal() {
-      const assets = Promise.allSettled([
-        exterior.current?.decode(),
-        wallDetail.current?.decode(),
-        passage.current?.decode(),
-        document.fonts.ready,
-      ]);
-
-      await Promise.all([
-        delay(motionIsReduced() ? 0 : 1500),
-        Promise.race([assets, delay(5500)]),
-      ]);
+    const reveal = () => {
+      window.clearTimeout(timeout);
       if (active) setLoading(false);
-    }
-
-    void reveal();
-    return () => { active = false; };
+    };
+    const timeout = window.setTimeout(reveal, 5500);
+    const image = exterior.current;
+    if (image) void image.decode().then(reveal, reveal);
+    else reveal();
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
   }, []);
 
   return (
@@ -259,19 +276,19 @@ export function PyramidHero() {
           <div className="exterior-camera absolute inset-0" data-scroll-layer>
             <div className="photo-plane">
               <DesertPhoto imageRef={exterior} />
-              <picture className="wall-detail" data-scroll-layer aria-hidden="true">
+              {prepared >= assetStage.descent && <picture className="wall-detail" data-scroll-layer>
                 <source media={portraitMedia} srcSet="/scene/pyramid-wall-detail-portrait.webp" />
-                <img ref={wallDetail} src="/scene/pyramid-wall-detail-wide.webp" alt="" fetchPriority="low" />
-              </picture>
+                <img src="/scene/pyramid-wall-detail-wide.webp" alt="" />
+              </picture>}
             </div>
             <div className="desert-travelers" aria-hidden="true">
-              <img src="/scene/camel-and-guide.webp" alt="" />
+              <img src="/scene/camel-and-guide.webp" alt="" width={660} height={290} />
             </div>
             <div className="sky-shade absolute inset-0" />
             {night && !inside && <NightSky still={still} />}
             <h1 className="hero-name section-heading" aria-label={fullName} data-scroll-layer>
-              <span className="name-given">Satya</span>
-              <span className="name-focus">Ritesh</span>
+              <span className="name-given">Satya</span>{" "}
+              <span className="name-focus">Ritesh</span>{" "}
               <span className="name-family">Bommisetty</span>
             </h1>
             <div className="photo-plane foreground">
@@ -280,31 +297,31 @@ export function PyramidHero() {
             </div>
           </div>
           <div className="exterior-vignette absolute inset-0" />
-          {!still && phase === "exterior" && <DesertWind />}
+          {!loading && !still && phase === "exterior" && <DesertWind />}
         </div>
 
         <div className="passage absolute inset-0" aria-hidden="true" data-scroll-layer>
           <div className="passage-camera absolute inset-0" data-scroll-layer="interior">
-            <img ref={passage} className="passage-photo absolute inset-0 size-full object-cover" alt=""
-              src="/scene/pyramid-passage.webp" data-scroll-layer />
+            {prepared >= assetStage.descent && <img className="passage-photo absolute inset-0 size-full object-cover" alt=""
+              src="/scene/pyramid-passage.webp" data-scroll-layer />}
           </div>
-          <PyramidInterior enabled={!reduceMotion} animate={!loading && !still && (inside || phase === "wall")}
+          <PyramidInterior enabled={!reduceMotion && prepared >= assetStage.descent} animate={!loading && !still && (inside || phase === "wall")}
             progress={interiorProgress} onReady={setInteriorReady} aboutLayout={aboutLayout} projectLayout={projectLayout}
             experienceLayout={experienceLayout} certificationLayout={certificationLayout} contactLayout={contactLayout} />
           <div className="passage-exit absolute inset-0">
-            <img src="/scene/second-passage.webp" alt="" className="size-full object-cover" fetchPriority="low" />
+            {prepared >= assetStage.about && <img src="/scene/second-passage.webp" alt="" className="size-full object-cover" />}
           </div>
           <div className="passage-vignette absolute inset-0" />
         </div>
-        <AboutChamber active={phase === "about"} layoutRef={aboutLayout} />
-        <TechExhibit active={phase === "tech-stack"} index={techIndex} />
-        <ProjectExhibit active={phase === "projects"} details={phase === "projects" && projectStop.inspecting}
+        <AboutChamber prepared={prepared >= assetStage.about} active={phase === "about"} layoutRef={aboutLayout} />
+        <TechExhibit prepared={prepared >= assetStage.tech} active={phase === "tech-stack"} index={techIndex} />
+        <ProjectExhibit prepared={prepared >= assetStage.projects} active={phase === "projects"} details={phase === "projects" && projectStop.inspecting}
           index={projectStop.index} panelRef={projectLayout} />
-        <ExperienceChamber active={phase === "experience"} wallRef={experienceLayout} />
-        <CertificationChamber active={phase === "certifications"} wallRef={certificationLayout} />
-        <ContactChamber active={phase === "contact"} wallRef={contactLayout} />
+        <ExperienceChamber prepared={prepared >= assetStage.experience} active={phase === "experience"} wallRef={experienceLayout} />
+        <CertificationChamber prepared={prepared >= assetStage.certifications} active={phase === "certifications"} wallRef={certificationLayout} />
+        <ContactChamber prepared={prepared >= assetStage.contact} active={phase === "contact"} wallRef={contactLayout} />
 
-        {!still && (
+        {!still && prepared >= assetStage.descent && (
           <div className="storm absolute inset-0" aria-hidden="true" data-scroll-layer>
             <div className="storm-clouds absolute" data-scroll-layer>
               <div className="storm-texture absolute inset-0" />
@@ -317,7 +334,7 @@ export function PyramidHero() {
         <div className="scene-frame pointer-events-none absolute" aria-hidden="true"><i /><i /><i /><i /></div>
 
         <header className="masthead flex items-center justify-between">
-          <a href="#exterior" className="wordmark inline-flex items-center" aria-label={`${fullName}, back to exterior`}>
+          <a href="#exterior" className="wordmark inline-flex items-center" aria-label="SRB. Back to the exterior">
             <Mark /> <span>SRB<span className="wordmark-period">.</span></span>
           </a>
           <div className="flex items-center gap-2 sm:gap-3">
@@ -325,7 +342,7 @@ export function PyramidHero() {
               hidden={reduceMotion} aria-label={paused ? "Resume motion" : "Pause motion"} title={paused ? "Resume motion" : "Pause motion"}>
               <span className={paused ? "play-icon" : "pause-icon"} aria-hidden="true" />
             </button>
-            <button className="scene-control night-control" type="button" onClick={() => setNight(!night)} aria-label="Night mode" aria-pressed={night}>
+            <button className="scene-control night-control" type="button" onClick={() => setNight(!night)} aria-pressed={night}>
               <span className={night ? "sun-icon" : "moon-icon"} aria-hidden="true" />
               <span>{night ? "Night on" : "Night"}</span>
             </button>

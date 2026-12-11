@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteUrl } from "./site";
 import "@fontsource/rakkas/latin-400.css";
 import "@fontsource-variable/tektur";
 import "./globals.css";
@@ -10,8 +11,7 @@ import "./certification-chamber.css";
 import "./contact-chamber.css";
 
 export const metadata: Metadata = {
-  title: "Satya Ritesh Bommisetty — Portfolio",
-  description: "The portfolio of Satya Ritesh Bommisetty, beginning in the sands of Giza.",
+  metadataBase: new URL(siteUrl),
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

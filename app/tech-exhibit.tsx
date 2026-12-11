@@ -1,11 +1,12 @@
 import { techGroups, techStopId } from "./tech-stack";
 
-export function TechExhibit({ active, index }: { active: boolean; index: number }) {
+export function TechExhibit({ active, prepared, index }: { active: boolean; prepared: boolean; index: number }) {
+  if (!prepared) return null;
   const group = techGroups[index];
   return (
     <section className="tech-exhibit absolute inset-0" inert={!active} aria-labelledby="tech-title">
       <div className="tech-fallback absolute inset-0" aria-hidden="true">
-        <img src="/scene/tech-stack-reference.webp" alt="" className="size-full object-cover" fetchPriority="low" />
+        <img src="/scene/tech-stack-reference.webp" alt="" className="size-full object-cover" />
       </div>
       <h2 id="tech-title" className="tech-title"><span className="sr-only">Tech Stack</span></h2>
       <div className="tech-station" aria-live="polite" aria-atomic="true">

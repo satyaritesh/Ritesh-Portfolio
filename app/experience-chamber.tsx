@@ -1,16 +1,18 @@
 import type { Ref } from "react";
 import { experience } from "./experience";
 
-export function ExperienceChamber({ active, wallRef }: {
+export function ExperienceChamber({ active, prepared, wallRef }: {
   active: boolean;
+  prepared: boolean;
   wallRef: Ref<HTMLDivElement>;
 }) {
   return (
-    <section className="experience-chamber absolute inset-0" inert={!active} aria-labelledby="experience-title">
+    <section className="experience-chamber absolute inset-0" inert={!active} aria-label="Professional Experience">
       <div className="experience-backdrop absolute inset-0" aria-hidden="true">
-        <img src="/scene/experience-carved-wall.webp" alt="" className="size-full object-cover" loading="lazy" />
+        {prepared && <img src="/scene/experience-carved-wall.webp" alt="" className="size-full object-cover" />}
       </div>
       <div className="experience-inscription" ref={wallRef}>
+        {prepared && <>
         <h2 id="experience-title" className="experience-title"><span className="sr-only">Professional Experience</span></h2>
         <ol className="experience-timeline">
           {experience.map(({ id, organization, role, location, period, highlights }) => (
@@ -30,6 +32,7 @@ export function ExperienceChamber({ active, wallRef }: {
             </li>
           ))}
         </ol>
+        </>}
       </div>
     </section>
   );

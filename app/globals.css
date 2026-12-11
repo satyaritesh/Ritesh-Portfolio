@@ -26,6 +26,26 @@ body { margin: 0; background: #16100d; color: var(--paper); font-family: var(--b
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid #ffe3ae; outline-offset: 5px; }
 
+.portfolio-text-link {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.portfolio-text-link:focus-visible {
+  position: fixed;
+  z-index: 100;
+  inset: 16px auto auto 16px;
+  inline-size: auto;
+  block-size: auto;
+  clip-path: none;
+  padding: .75rem 1rem;
+  background: #16100d;
+  color: var(--paper);
+}
+
 .journey {
   --stage-height: 100vh;
   --descent-distance: 190svh;
