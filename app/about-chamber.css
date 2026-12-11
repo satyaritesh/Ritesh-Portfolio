@@ -60,7 +60,8 @@
   [data-phase="tech-exit"], [data-phase="project-hall"], [data-phase="projects"], [data-phase="tomb-exit"],
   [data-phase="experience-stairs"], [data-phase="experience-turn"], [data-phase="experience"],
   [data-phase="experience-exit"], [data-phase="certification-passage"], [data-phase="certification-turn"],
-  [data-phase="certifications"]) .about-chamber {
+  [data-phase="certifications"], [data-phase="certifications-exit"], [data-phase="exit-passage"],
+  [data-phase="exit-approach"], [data-phase="contact"]) .about-chamber {
   visibility: hidden;
 }
 

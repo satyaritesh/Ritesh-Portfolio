@@ -1,5 +1,6 @@
 .certification-chamber { visibility: hidden; pointer-events: none; }
 [data-phase="certifications"] .certification-chamber { visibility: visible; }
+[data-phase="certifications-exit"][data-interior="ready"] .certification-chamber { visibility: visible; }
 [data-interior="ready"] .certification-backdrop { display: none; }
 .certification-backdrop { background: #2c180e; }
 .certification-backdrop::after { content: ""; position: absolute; inset: 0; background: #190d084a; }
@@ -22,10 +23,12 @@
 }
 
 .certification-title {
-  margin: 0;
-  text-align: center;
-  font: 400 clamp(29px, 4.3cqh, 53px) / 1 var(--display);
-  color: #ffdda0;
+  position: relative;
+  width: min(100%, clamp(174px, 34cqh, 370px));
+  aspect-ratio: 1400 / 247;
+  margin: 0 auto;
+  background: linear-gradient(180deg, #ffe6b3, #dca96d 65%, #f5c988);
+  mask: url("/scene/certifications-khalid-wordmark.png") center / contain no-repeat;
 }
 
 .certificate-list { list-style: none; margin: 0; padding: 0; }
@@ -82,7 +85,6 @@
   [data-interior="ready"] .certification-title {
     position: absolute;
     inset: 27.3% 0 auto;
-    font-size: clamp(20px, 4.4cqh, 48px);
   }
   [data-interior="ready"] .certificate-list { position: absolute; inset: 41.6% 0 39.4%; }
   [data-interior="ready"] .certificate-entry {
@@ -102,6 +104,7 @@
 }
 
 @media (aspect-ratio < 6/5) {
+  .certification-title { width: min(100%, clamp(168px, 55cqw, 290px)); }
   .certification-chamber .certification-wall {
     display: grid;
     align-content: center;

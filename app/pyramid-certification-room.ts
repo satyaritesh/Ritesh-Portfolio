@@ -1,5 +1,5 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, type Material, type Texture } from "three";
-import { certificationGallery } from "./certifications";
+import { certificationGallery, certificationHallEnd } from "./certifications";
 import { experienceWall } from "./experience";
 import { buildFlames, buildSconces } from "./pyramid-fire";
 
@@ -11,7 +11,7 @@ export function buildCertificationRoom(surfaces: { floor: Material; side: Materi
   const { x, z, width, height } = certificationGallery;
   const { baseY } = experienceWall;
   const hallStart = experienceWall.z - experienceWall.width / 2 - .32;
-  const hallEnd = z - 3.15;
+  const hallEnd = certificationHallEnd;
   const hallHeight = experienceWall.height;
   const doorwayHalf = 1.45;
   const doorHeight = 3.11;
@@ -30,7 +30,6 @@ export function buildCertificationRoom(surfaces: { floor: Material; side: Materi
   block(4, .25, hallStart - hallEnd, 0, baseY - .125, hallMiddle, surfaces.floor);
   block(4.2, .25, hallStart - hallEnd, 0, baseY + hallHeight + .125, hallMiddle, surfaces.ceiling);
   block(.28, hallHeight, hallStart - hallEnd, 1.98, baseY + hallHeight / 2, hallMiddle, surfaces.side);
-  block(4.25, hallHeight, .28, 0, baseY + hallHeight / 2, hallEnd, surfaces.side);
 
   const nearJamb = z + doorwayHalf;
   const farJamb = z - doorwayHalf;

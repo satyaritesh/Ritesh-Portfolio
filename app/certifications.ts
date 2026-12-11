@@ -37,6 +37,7 @@ export const certificationGallery = {
   width: 10.6,
   height: 5.97,
 };
+export const certificationHallEnd = certificationGallery.z - 3.15;
 
 export function certificationView(aspect: number, fov: number) {
   const compact = aspect < 1.2;

@@ -7,6 +7,7 @@ import "./tech-exhibit.css";
 import "./project-exhibit.css";
 import "./experience-chamber.css";
 import "./certification-chamber.css";
+import "./contact-chamber.css";
 
 export const metadata: Metadata = {
   title: "Satya Ritesh Bommisetty — Portfolio",

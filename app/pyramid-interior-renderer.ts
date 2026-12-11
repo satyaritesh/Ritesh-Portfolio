@@ -16,6 +16,9 @@ import { experienceReveal, experienceWall, experienceWallDistance } from "./expe
 import { certificationGallery, certificationReveal, certificationView } from "./certifications";
 import { positionCertificationCamera } from "./pyramid-certification-camera";
 import { buildCertificationRoom } from "./pyramid-certification-room";
+import { contactDistance, contactExit, contactReveal } from "./contact";
+import { positionContactCamera } from "./pyramid-contact-camera";
+import { buildContactRoom } from "./pyramid-contact-room";
 
 const halfTurn = Math.PI / 2;
 const floorY = 0;
@@ -29,6 +32,7 @@ const inscriptionX = chamberLeft + .027;
 const techEnd = 2 + techGroups.length;
 const projectEnd = techEnd + projects.length;
 const experienceEnd = projectEnd + 1;
+const certificationEnd = experienceEnd + 1;
 
 function unit(value: number) {
   return Math.max(0, Math.min(1, value));
@@ -39,7 +43,7 @@ function smooth(value: number) {
   return t * t * (3 - 2 * t);
 }
 
-export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTMLElement, project: HTMLElement, experience: HTMLElement, certifications: HTMLElement) {
+export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTMLElement, project: HTMLElement, experience: HTMLElement, certifications: HTMLElement, contact: HTMLElement) {
   const context = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "low-power" });
   if (!context) return null;
 
@@ -51,12 +55,14 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
   const camera = new PerspectiveCamera(49, 1, 0.045, 48);
   const wallProjection = mountWallProjection(about, inscriptionX, readingZ);
   const projectProjection = mountWallProjection(project, tombFrameOpening.planeX, tombRoomCenter.z, tombFrameOpening);
-  const experienceOpening = { width: 4.56, height: 2.17, centerY: experienceWall.baseY + .472 * experienceWall.height, rightAlongZ: 1 as const };
+  const experienceOpening = { width: 4.56, height: 2.17, centerY: experienceWall.baseY + .472 * experienceWall.height, rightSign: 1 as const };
   const experienceProjection = mountWallProjection(experience, experienceWall.x - .021, experienceWall.z, experienceOpening);
   const gallery = certificationGallery;
   const galleryCenterY = experienceWall.baseY + gallery.height / 2;
   const galleryOpening = { width: gallery.width, height: gallery.height, centerY: galleryCenterY };
   const galleryProjection = mountWallProjection(certifications, gallery.x + .024, gallery.z, galleryOpening);
+  const contactOpening = { width: contactExit.width, height: contactExit.height, centerY: experienceWall.baseY + contactExit.height / 2 };
+  const contactProjection = mountWallProjection(contact, contactExit.z + .024, 0, contactOpening, "z");
   const loader = new TextureLoader();
   const [stoneResult, inscriptionResult, referenceResult, chamberResult, tombResult, lidResult, experienceResult] = await Promise.allSettled([
     loader.loadAsync("/scene/pyramid-masonry.webp"),
@@ -208,19 +214,27 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
   const certificationRoom = buildCertificationRoom({ floor, side, ceiling, trim: stoneTrim });
   certificationRoom.lighting.visible = false;
   scene.add(certificationRoom.room);
+  const contactRoom = buildContactRoom({ floor, side, ceiling, trim: stoneTrim });
+  contactRoom.room.visible = false;
+  contactRoom.lighting.visible = false;
+  scene.add(contactRoom.room);
 
   let lastRendered = -1;
   let disposed = false;
-  void loader.loadAsync("/scene/certifications-gallery.webp").then((artwork) => {
-    if (disposed) {
-      artwork.dispose();
-      return;
-    }
-    artwork.colorSpace = SRGBColorSpace;
-    artwork.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    textures.push(artwork);
-    certificationRoom.setArt(artwork);
-  }, () => {});
+  function loadRoomArt(path: string, setArt: (texture: Texture) => void) {
+    void loader.loadAsync(path).then((artwork) => {
+      if (disposed) {
+        artwork.dispose();
+        return;
+      }
+      artwork.colorSpace = SRGBColorSpace;
+      artwork.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      textures.push(artwork);
+      setArt(artwork);
+    }, () => {});
+  }
+  loadRoomArt("/scene/certifications-gallery.webp", certificationRoom.setArt);
+  loadRoomArt("/scene/contact-exit.webp", contactRoom.setArt);
 
   function resize(width: number, height: number) {
     camera.aspect = width / height;
@@ -249,6 +263,11 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     certifications.style.setProperty("--gallery-width", `${galleryOpening.width * galleryScale}px`);
     certifications.style.setProperty("--gallery-height", `${galleryOpening.height * galleryScale}px`);
     galleryProjection.measure(width, height, 0, camera.fov);
+    const exitScale = height / (2 * contactDistance(camera.aspect, camera.fov) * Math.tan(camera.fov * Math.PI / 360));
+    contact.style.setProperty("--exit-width", `${contactExit.width * exitScale}px`);
+    contact.style.setProperty("--exit-height", `${contactExit.height * exitScale}px`);
+    contact.style.setProperty("--exit-narrow-width", `${Math.min(width * .85, 465)}px`);
+    contactProjection.measure(width, height, 0, camera.fov);
     lastRendered = -1;
   }
 
@@ -270,6 +289,7 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
       if (tombRoom.room.visible) tombRoom.flicker(t);
       if (experienceRoom.lighting.visible) experienceRoom.flicker(t);
       if (certificationRoom.lighting.visible) certificationRoom.flicker(t);
+      if (contactRoom.lighting.visible) contactRoom.flicker(t);
     }
     if (!moved) {
       renderer.render(scene, camera);
@@ -314,6 +334,7 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     const projectStops = Math.max(0, Math.min(projectEnd, progress) - techEnd - 1);
     const experienceProgress = unit(progress - projectEnd);
     const certificationProgress = unit(progress - experienceEnd);
+    const contactProgress = unit(progress - certificationEnd);
     if (progress > techEnd) {
       const pose = positionProjectCamera(camera, projectArrival, projectStops);
       tombRoom.pose(pose.base, pose.open, pose.nextOpen);
@@ -321,11 +342,14 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     }
     if (experienceProgress > 0) positionExperienceCamera(camera, experienceProgress);
     if (certificationProgress > 0) positionCertificationCamera(camera, certificationProgress);
+    if (contactProgress > 0) positionContactCamera(camera, contactProgress);
     techRoom.room.visible = progress >= 2.10 && projectArrival < .51;
     tombRoom.room.visible = projectArrival >= .52 && experienceProgress < .55;
     experienceRoom.lighting.visible = progress >= techEnd + .42 && certificationProgress < .68;
     certificationRoom.room.visible = experienceProgress >= .62;
-    certificationRoom.lighting.visible = certificationProgress >= .14;
+    certificationRoom.lighting.visible = certificationProgress >= .14 && contactProgress < .78;
+    contactRoom.room.visible = certificationProgress >= .25;
+    contactRoom.lighting.visible = contactProgress >= .16;
     if (progress <= 2) techRoom.illuminate(0, 0);
     renderer.render(scene, camera);
     wallProjection.render(camera, camera.position.z < doorwayZ - 1.04 && camera.position.z > secondDoorwayZ);
@@ -333,7 +357,8 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     projectProjection.render(camera, projectArrival >= tombRevealProgress && experienceProgress < .025 && inspecting,
       tombRoomCenter.z - tombOffset(index));
     experienceProjection.render(camera, experienceProgress >= experienceReveal && certificationProgress < .36);
-    galleryProjection.render(camera, certificationProgress >= certificationReveal);
+    galleryProjection.render(camera, certificationProgress >= certificationReveal && contactProgress < .40);
+    contactProjection.render(camera, contactProgress >= contactReveal);
   }
 
   function dispose() {
@@ -345,6 +370,7 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     tombRoom.dispose();
     experienceRoom.dispose();
     certificationRoom.dispose();
+    contactRoom.dispose();
     sconces.dispose();
     renderer.dispose();
   }

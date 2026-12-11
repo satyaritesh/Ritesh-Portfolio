@@ -1,0 +1,115 @@
+.contact-chamber { visibility: hidden; pointer-events: none; }
+[data-phase="contact"] .contact-chamber { visibility: visible; }
+[data-interior="ready"] .contact-backdrop { display: none; }
+.contact-backdrop { background: #251408; }
+.contact-backdrop::after { content: ""; position: absolute; inset: 0; background: #20110b45; }
+
+.contact-wall {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--exit-width, min(600px, calc(100% - 2 * var(--edge))));
+  height: var(--exit-height, min(460px, 74svh));
+  color: #ffdc9c;
+  text-shadow: 0 2px 3px #211007;
+  container-type: size;
+}
+
+[data-interior="ready"] .contact-wall {
+  visibility: var(--wall-visibility, hidden);
+  transform: var(--wall-projection, none);
+  transform-origin: 0 0;
+}
+
+.contact-title {
+  position: absolute;
+  inset: 22.5% 0 auto;
+  width: clamp(168px, 26cqh, 306px);
+  aspect-ratio: 1217 / 290;
+  margin: 0 auto;
+  background: linear-gradient(180deg, #ffe6b3, #dca96d 65%, #f5c988);
+  mask: url("/scene/contact-khalid-wordmark.png") center / contain no-repeat;
+}
+
+.contact-links { list-style: none; margin: 0; padding: 0; }
+.contact-links a {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .2em;
+  height: 100%;
+  text-align: center;
+  color: #ffe0a7;
+  text-decoration: none;
+  transition: color .2s ease, background-color .2s ease;
+}
+[data-phase="contact"] .contact-links a { pointer-events: auto; }
+.contact-links a:is(:hover, :focus-visible) { color: #fff3d0; background: #b8752529; }
+.contact-emblem {
+  width: clamp(25px, 5cqh, 47px);
+  overflow: visible;
+  filter: drop-shadow(0 -1px .3px #f0b17080) drop-shadow(0 2px 1px #140905);
+}
+.contact-links a:is(:hover, :focus-visible) .contact-emblem {
+  filter: brightness(1.2) drop-shadow(0 -1px .3px #f0b17080) drop-shadow(0 2px 1px #140905);
+}
+.contact-link-label { font: 400 clamp(15px, 3.12cqh, 28px) / 1.08 var(--display); }
+.contact-link-label > span { font: 500 .55em / 1 var(--body); vertical-align: .24em; }
+.contact-link-detail {
+  max-width: 100%;
+  padding-inline: 2px;
+  overflow-wrap: anywhere;
+  color: #f5cb94;
+  font: 500 clamp(9px, 1.27cqh, 12px) / 1.2 var(--body);
+}
+
+@media (min-aspect-ratio: 4/3) {
+  [data-interior="ready"] .contact-links li {
+    position: absolute;
+    left: 25.1%;
+    top: 41.3%;
+    width: 10.2%;
+    height: 11.5%;
+    border-block-end: 1px solid #d99b526e;
+  }
+  [data-interior="ready"] .contact-links li:nth-child(n + 3) { left: 64.5%; width: 10.3%; }
+  [data-interior="ready"] .contact-links li:nth-child(even) { top: 53%; border-block-end: 0; }
+}
+
+[data-interior="fallback"] .contact-wall {
+  height: fit-content;
+  padding: clamp(12px, 4svh, 28px);
+  container-type: normal;
+  border: 1px solid #b9824d;
+  background: radial-gradient(ellipse at top, #512c16eb, #24120df7 80%);
+  box-shadow: inset 0 0 24px #150a05, 0 5px 30px #180b068a;
+}
+[data-interior="fallback"] .contact-title { position: relative; inset: auto; width: min(100%, clamp(168px, 26svh, 270px)); margin-bottom: 14px; }
+[data-interior="fallback"] .contact-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+[data-interior="fallback"] .contact-links a { min-height: 53px; padding: 4px; border: 1px solid #bb874c7d; }
+[data-interior="fallback"] .contact-emblem { width: clamp(25px, 4.6svh, 36px); }
+
+@media (aspect-ratio < 4/3) {
+  [data-interior="ready"] .contact-title { top: 24%; }
+  [data-interior="ready"] .contact-links {
+    position: absolute;
+    inset: 37% 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    width: var(--exit-narrow-width);
+    margin: auto;
+    padding: 6px;
+    border: 1px solid #b9824d;
+    background: radial-gradient(ellipse at top, #542e17f0, #28130cee 87%);
+    box-shadow: inset 0 0 18px #211006c7, 0 6px 20px #1a0e078c;
+  }
+  [data-interior="ready"] .contact-links a { min-height: clamp(45px, 7.1cqh, 62px); padding: 4px; border: 1px solid #b67b465c; }
+  .contact-link-label { font-size: clamp(16px, 2.85cqh, 25px); }
+}
+
+@media (prefers-reduced-motion: reduce) { .contact-links a { transition: none; } }

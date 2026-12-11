@@ -2,9 +2,10 @@ import { Matrix4, Vector4, type PerspectiveCamera } from "three";
 
 export function mountWallProjection(
   element: HTMLElement,
-  wallX: number,
-  centerZ: number,
-  opening?: { width: number; height: number; centerY: number; rightAlongZ?: 1 | -1 },
+  wallDepth: number,
+  centerAlongWall: number,
+  opening?: { width: number; height: number; centerY: number; rightSign?: 1 | -1 },
+  axis: "x" | "z" = "x",
 ) {
   const viewProjection = new Matrix4();
   const origin = new Vector4();
@@ -18,7 +19,8 @@ export function mountWallProjection(
   let panelHeight = 0;
   let horizontalScale = 0;
   let verticalScale = 0;
-  const rightAlongZ = opening?.rightAlongZ ?? -1;
+  const facesForward = axis === "z";
+  const rightSign = opening?.rightSign ?? (facesForward ? 1 : -1);
 
   function measure(viewWidth: number, viewHeight: number, focusDistance: number, fieldOfView: number) {
     width = viewWidth;
@@ -33,15 +35,17 @@ export function mountWallProjection(
     verticalScale = opening ? opening.height / panelHeight : wallScale;
   }
 
-  function render(camera: PerspectiveCamera, inChamber: boolean, wallZ = centerZ) {
+  function render(camera: PerspectiveCamera, inChamber: boolean, center = centerAlongWall) {
     viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    const start = center - rightSign * panelWidth * horizontalScale / 2;
+    const across = rightSign * horizontalScale;
     origin.set(
-      wallX,
+      facesForward ? start : wallDepth,
       opening ? opening.centerY + opening.height / 2 : 1.585 + (height / 2 - top) * verticalScale,
-      wallZ - rightAlongZ * panelWidth * horizontalScale / 2,
+      facesForward ? wallDepth : start,
       1,
     ).applyMatrix4(viewProjection);
-    right.set(0, 0, rightAlongZ * horizontalScale, 0).applyMatrix4(viewProjection);
+    right.set(facesForward ? across : 0, 0, facesForward ? 0 : across, 0).applyMatrix4(viewProjection);
     down.set(0, -verticalScale, 0, 0).applyMatrix4(viewProjection);
 
     // Ignore the projection when all four corners lie outside the same side of the view.
