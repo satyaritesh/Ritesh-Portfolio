@@ -60,7 +60,10 @@ export function buildContactRoom(surfaces: { floor: Material; side: Material; ce
   lantern.position.set(-1.54, baseY + 2.16, gateway + .63);
   const sunlight = new PointLight(0xffc679, 78, 14, 2);
   sunlight.position.set(0, baseY + 1.55, z + 1.6);
-  lighting.add(lantern, sunlight);
+  const floorReflection = new PointLight(0xffb379, 30, 9, 2);
+  floorReflection.position.set(0, baseY + 1.26, chamberCenter + .55);
+  floorReflection.visible = false;
+  lighting.add(lantern, sunlight, floorReflection);
 
   function setArt(artwork: Texture) {
     backdrop.map = artwork;
@@ -75,6 +78,10 @@ export function buildContactRoom(surfaces: { floor: Material; side: Material; ce
     lantern.intensity = 24 * (1 + Math.sin(time * 9.6) * .10 + Math.sin(time * 16.1) * .06);
   }
 
+  function setPortraitLighting(portrait: boolean) {
+    floorReflection.visible = portrait;
+  }
+
   function dispose() {
     geometry.forEach((shape) => shape.dispose());
     backdrop.dispose();
@@ -82,5 +89,5 @@ export function buildContactRoom(surfaces: { floor: Material; side: Material; ce
     braziers.dispose();
   }
 
-  return { room, lighting, setArt, flicker, dispose };
+  return { room, lighting, setArt, flicker, setPortraitLighting, dispose };
 }

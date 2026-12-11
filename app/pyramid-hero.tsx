@@ -18,7 +18,7 @@ import { ContactChamber } from "./contact-chamber";
 import { contactReveal } from "./contact";
 
 const widePhoto = "/scene/golden-dunes-wide-1672.webp";
-const wideSizes = "(min-aspect-ratio: 171/100) 100vw, 171svh";
+const wideSizes = "(min-aspect-ratio: 171/100) 100vw, 171dvh";
 const wideSet = `/scene/golden-dunes-wide-1024.webp 1024w, ${widePhoto} 1672w`;
 const portraitMedia = "(max-width: 700px) and (orientation: portrait)";
 const portraitSet = "/scene/golden-dunes-portrait-620.webp 620w, /scene/golden-dunes-portrait-941.webp 941w";
@@ -54,7 +54,7 @@ const delay = (ms: number) => new Promise<void>((resolve) => window.setTimeout(r
 function DesertPhoto({ imageRef }: { imageRef?: Ref<HTMLImageElement> }) {
   return (
     <picture>
-      <source media={portraitMedia} sizes="max(100vw, 62svh)" srcSet={portraitSet} />
+      <source media={portraitMedia} sizes="max(100vw, 62dvh)" srcSet={portraitSet} />
       <img ref={imageRef} src={widePhoto} srcSet={wideSet} sizes={wideSizes} alt=""
         fetchPriority={imageRef ? "high" : undefined} className="pyramid-photo absolute inset-0 block size-full" />
     </picture>

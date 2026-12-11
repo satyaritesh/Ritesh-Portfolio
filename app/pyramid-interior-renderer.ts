@@ -277,6 +277,7 @@ export async function buildPyramidInterior(canvas: HTMLCanvasElement, about: HTM
     contact.style.setProperty("--exit-height", `${contactExit.height * exitScale}px`);
     contact.style.setProperty("--exit-narrow-width", `${Math.min(width * .85, 465)}px`);
     contactProjection.measure(width, height, 0, camera.fov);
+    contactRoom.setPortraitLighting(width <= 700 && width <= height);
     lastRendered = -1;
   }
 

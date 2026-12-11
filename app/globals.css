@@ -27,6 +27,7 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid #ffe3ae; outline-offset: 5px; }
 
 .journey {
+  --stage-height: 100vh;
   --descent-distance: 190svh;
   --chamber-distance: 175svh;
   --exit-distance: 150svh;
@@ -46,23 +47,28 @@ button { cursor: pointer; }
   --experience-distance: calc(var(--project-end-distance) + var(--experience-entry-distance));
   --certification-distance: calc(var(--experience-distance) + var(--certification-entry-distance));
   --contact-distance: calc(var(--certification-distance) + var(--contact-entry-distance));
-  min-height: calc(100svh + var(--contact-distance));
+  min-height: calc(var(--stage-height) + var(--contact-distance));
   position: relative;
   --edge: clamp(22px, 4.4vw, 80px);
   --frame: clamp(10px, 1.55vw, 28px);
-  --plane-width: max(100vw, 170.58svh);
-  --plane-height: clamp(96svh, 56.28vw, 105svh);
+  --plane-width: max(100vw, calc(var(--stage-height) * 1.7058));
+  --plane-height: clamp(calc(var(--stage-height) * .96), 56.28vw, calc(var(--stage-height) * 1.05));
   --summit-ratio: .306;
-  --plane-top: calc(clamp(33.7svh, 22.8vw, 40svh) - var(--plane-height) * var(--summit-ratio));
+  --plane-top: calc(clamp(calc(var(--stage-height) * .337), 22.8vw, calc(var(--stage-height) * .4)) - var(--plane-height) * var(--summit-ratio));
   --plane-center: calc(50% - min(var(--plane-width) * .014, max(0px, (var(--plane-width) - 100vw) / 2)));
   --summit-y: calc(var(--plane-top) + var(--plane-height) * var(--summit-ratio));
   --wall-focus-y: calc(var(--plane-top) + var(--plane-height) * .575);
 }
 
+@supports (height: 100dvh) {
+  /* Browser controls can change the visible height while chapter distances stay fixed. */
+  .journey { --stage-height: 100dvh; }
+}
+
 .stage {
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: var(--stage-height);
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 38%, #746045, #1a1412 82%);
 }
@@ -108,7 +114,7 @@ button { cursor: pointer; }
 }
 
 .sky-shade {
-  background: linear-gradient(180deg, #0712164f, #141f2326 38%, transparent 72%) 0 0 / 100% 100svh no-repeat;
+  background: linear-gradient(180deg, #0712164f, #141f2326 38%, transparent 72%) 0 0 / 100% var(--stage-height) no-repeat;
 }
 .foreground .sky-shade { background-position-y: calc(-1 * var(--plane-top)); }
 
@@ -382,7 +388,7 @@ button { cursor: pointer; }
 @keyframes journey-exterior { 0%, 82% { opacity: 1; } 89%, 100% { opacity: 0; } }
 @keyframes journey-camera {
   from { transform: translate3d(0, 0, 0) scale(1); animation-timing-function: cubic-bezier(.48, .03, .74, .54); }
-  83%, 100% { transform: translate3d(0, calc(50svh - var(--wall-focus-y)), 0) scale(5.4); }
+  83%, 100% { transform: translate3d(0, calc(var(--stage-height) * .5 - var(--wall-focus-y)), 0) scale(5.4); }
 }
 @keyframes journey-wall-detail {
   0%, 37% { opacity: 0; }
@@ -595,10 +601,10 @@ button { cursor: pointer; }
 
 @media (max-width: 700px) and (orientation: portrait) {
   .journey {
-    --plane-width: max(100vw, 61.9svh);
-    --plane-height: max(110svh, 177.68vw);
+    --plane-width: max(100vw, calc(var(--stage-height) * .619));
+    --plane-height: max(calc(var(--stage-height) * 1.10), 177.68vw);
     --summit-ratio: .396;
-    --plane-top: calc(33.7svh - var(--plane-height) * var(--summit-ratio));
+    --plane-top: calc(var(--stage-height) * .337 - var(--plane-height) * var(--summit-ratio));
     --plane-center: max(50%, calc(12px + var(--plane-width) * .348));
   }
   .photo-plane:not(.foreground) .pyramid-photo { mask-image: none; }
